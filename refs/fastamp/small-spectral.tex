@@ -1,0 +1,34 @@
+\section{AMP is robust to small spectral perturbations}\label{sec:spectral}
+
+Here we argue that AMP is robust to spectral perturbations.
+
+\begin{lemma}
+Suppose that $X$ has independent entries of mean $0$, variance $\frac{1}{n}$, and subgaussian parameter $\frac{O(1)}{\sqrt{n}}$.
+	Let $\calF$ be an AMP algorithm consisting of Lipschitz denoiser functions with Lipschitz constant at most $L$, and let $\vAMP(X)$ denote the output of the $T$-step AMP algorithm on input $X$, and $\vAMP(Y)$ denote the output of the same algorithm on input $Y$ for any $Y$ satisfying $\|Y-X\|_{\op} \le \eps$. 
+Then there exists a universal constant $C$ such that with probability $1-o(1)$ over $X$,
+	\[\frac 1n \|\vAMP(Y) - \vAMP(X)\|_2^2 \le \eps^2 \cdot C^{2T+2}\cdot ((T+1)!)^2.
+\]
+\end{lemma}
+Since the starting iterate $x^{(0)} = \vec{1}$ and $X$ has entries of variance $\frac{1}{n}$, the scaling $\frac{1}{n}\|\vAMP(X)\|^2 \sim 1$ is of the correct order for reasonable denoisers, in which case the above implies that $\vAMP(X),\vAMP(Y)$ are $1-O(\eps^2)$-correlated.
+
+\begin{proof}
+Let us denote the iterates to be $y^{(t)}$ and $x^{(t)}$ for $Y$ and $X$, respectively, and let $E = Y-X$. 
+When $t = 0$, $x^{(0)} = y^{(0)} = \vec 1$ so the statement trivially holds.
+Now assuming we have shown this for all $k < t$, we will now show it $t$. 
+We will use the shorthand $f_k(x) = f_k(x^{(k)},\ldots,x^{(0)})$.
+We may expand the expression for $y^{(t)} - x^{(t)}$:
+\begin{align*}
+\left\|y^{(t)} - x^{(t)}\right\|_2 &= \left\|Yf_t(y) - Xf_t(x) + \sum_{j=1}^{t}B_{t,j}\left(f_j(y) - f_j(x)\right)\right\|_2\\
+&= \left\|Y\big(f_t(y) - f_t(x)\big) + (Y-X) f_t(x) +\sum_{j=1}^{t} B_{t,j}\cdot \left(f_j(y) - f_j(x)\right)\right\|_2\\
+&\le \|Y\|_{\op}\|f_t(y) - f_t(x)\| + \|Y-X\|_{\op}\|f_t(x)\| +\sum_{j=1}^{t} |B_{t,j}|\cdot \left\|f_j(y) - f_j(x)\right\|\\
+\intertext{And since $\|Y\|_{\op} \le 2 \|X\|_{\op} = O(1)$ with high probability and $|B_{t,j}| = O(1)$ from the subgaussianity of $X$, and $\|Y-X\|_{\op} \le \eps$ by assumption, for a constant $C$ sufficiently large,}
+&\le (Ct+C/2)\max_{k \le t}\left\|f_k(y) - f_k(x)\right\|_2 + \eps \left\|f_t(x)\right\|_2
+\end{align*}
+To control the first term, we invoke the Lipschitzness of $f$,
+\[\|f_k(y) - f_k(x)\|_2^2 \le L\sum_{j=1}^k\|y^{(j)} - x^{(j)}\|_2^2 \le Lk\|y^{(k-1)} - x^{(k-1)}\|_2^2 \le (C^{k}(k)!)^2 \cdot \eps^2 n.\]
+
+For the second term, we have from~\pref{cor:amp-conditioning} (applied with $\eps = 1$) that $\|f_t(x)\|_2 \le \frac{1}{2}C\sqrt n$. Combining these facts, we find that
+\[\|y^{(t)} - x^{(t)}\|_2 \le (Ct+\tfrac{1}{2}C)(C^{t}t!)\cdot \eps\sqrt {n} + \tfrac{1}{2}C\eps \sqrt{n} = \eps \sqrt n\cdot C^{t + 1}(t+1)!\]
+and so
+\[\frac{1}{n}\|y^{(t)} - x^{(t)}\|_2^2 \le \eps^2 \cdot (C^{t+1} (t+1)!)^2.\qedhere\]
+\end{proof}

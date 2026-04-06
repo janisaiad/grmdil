@@ -1,0 +1,203 @@
+\section{Introduction}
+
+Approximate Message Passing (AMP) is a family of algorithmic methods which generalize matrix power iteration.
+Suppose we are given a symmetric matrix $X \in \R^{n \times n}$, and our goal is to maximize the quadratic form $v^\top X v$ over vectors $v$ in some constraint set $K$.
+The basic AMP algorithm starts from some initialization $x^{(0)} \in \R^n$ and computes iterates $x^{(1)},x^{(2)},\ldots$ by setting $x^{(t+1)} \approx Xf(x^{(t)})$,\footnote{The $\approx$ relation hides a lower-order additive term, the ``Onsager correction,'' which depends on $x^{(t)}$. For the sake of simplicity we ignore this in the present discussion.} 
+where the ``denoiser'' $f$ is a function (of the algorithm designers' choosing) from $\R \to \R$ applied coordinate-wise.
+The goal of the ``powering'' action, $X x^{(t)}$, is to increase the quadratic form, while the denoiser $f$ is chosen to bring $f(x^{(t)})$ close to the constraint set $K$.
+
+AMP algorithms are extremely popular in high-dimensional statistics.
+In this context, given a prior distribution over the matrix $X$, it is often possible to optimize the design of the denoisers $f$ in such a way that AMP gives an FPTAS, in that $x^{(t)}$ obtains an $(1-\eps)$-optimal solution for $t$ large enough as a function of $\eps$.
+Introduced initially as a generalization of Belief Propagation methods from statistical physics \cite{Bolt14,DMM09,BM11}, AMP algorithms are now state-of-the-art for a variety of average-case optimization problems, including compressed sensing \cite{DMM09}, sparse Principal Components Analysis (PCA) \parencite{DM14}, linear regression \parencite{DMM09,BM11,KMSSZ12}, non-negative PCA \parencite{MR15}, and more (many additional examples may be found in the surveys \parencite{Mon12,FVRS22}).
+One especially notable recent application is the breakthrough work of Montanari  for optimizing the Sherrington-Kirkpatrick Hamiltonian, an average-case version of max-cut \cite{Mon21}.
+
+One major drawback of AMP algorithms is that they are not robust.
+The NP-hardness of quadratic optimization means that, obviously, one cannot hope for the optimality of AMP on average-case inputs to generalize to arbitrary inputs $X$.
+But even structured perturbations can throw AMP off \cite{CZK14,RSFS19}; for example, an additive perturbation to $X$ by a rank-$1$ matrix of large norm, or planting a principal minor of uniform sign (as described in \cite{IS24}).
+
+Our prior work addressing this issue \cite{IS24} shows that for a certain class of adversarial corruptions, AMP can be simulated robustly by polynomial-sized semidefinite programming relaxations in the ``local statistics hierarchy.''
+While this result is a proof of concept that a robust version of AMP is possible, it is perhaps more interesting from a complexity-theoretic perspective than an algorithmic one:
+the semidefinite programs are of size $n^{\exp(t)}$, where $t$ is the number of AMP iterations.
+When AMP is an FPTAS, the algorithm of \cite{IS24} gives a robust PTAS, but the running time is too slow to feasibly implement on any computer.
+
+In the present work, we obtain \emph{simple and fast spectral algorithms} which run in time $O(n^3)$, while not just matching but even \emph{improving} on the robustness guarantees of \cite{IS24}.
+In the ``spectral algorithms from sum-of-squares analyses'' line of work (initiated in \cite{HSSS16}), our result stands out as giving a particularly dramatic reduction in running time, as well as in yielding a significantly simpler analysis.
+
+\subsection{Setup and definitions}
+
+We give some necessary definitions of AMP and the noise model that we consider.
+\begin{definition}[AMP algorithm]\label{def:amp}
+An \emph{Approximate Message Passing algorithm} is specified by a sequence of denoiser functions $\calF = f_0,f_1,f_2,\ldots$, with $f_t : \R^{t+1} \to \R$ for each $t \in \N$. 
+It takes as input a symmetric $n \times n$ matrix $X$, a number of iterations $T \in \N$, and produces a sequence of iterates $x^{(0)},x^{(1)},\ldots,x^{(T)}$, with $x^{(0)} = \vec{1}$ and 
+\[
+x^{(t+1)} = Xf_{t}(x^{(t)},x^{(t-1)},\ldots,x^{(0)}) - \Delta_{t}(x^{(t)},x^{(t-1)},\ldots,x^{(0)}),
+\]
+where $f_{t}$ is applied coordinate-wise, and $\Delta_t$ is the \emph{Onsager correction term} for decreasing correlations between iterates and is fully determined by $\calF$ (see \pref{def:onsager}).
+AMP algorithms often also come with a \emph{rounding} procedure which is applied to the final iterate, in order to ensure it satisfies the optimization constraints.
+\end{definition}
+We note that we are considering \emph{separable} AMP algorithms (where the denoisers are applied coordinate-wise) with fixed starting point $x^{(0)} = \vec{1}$. 
+In full generality AMP may relax both of these criteria, but the majority of AMP analyses are compatible with these assumptions.
+
+\begin{example}[non-negative PCA]\label{eg:nnpca}
+In the non-negative principal components analysis (PCA) problem, one is given a matrix $X \in \R^{n\times n}$ and asked to maximize $v^\top X v$ over non-negative unit vectors $v \ge 0$.
+The AMP algorithm which starts from $x^{(0)} = \vec{1}$ and uniformly chooses the separable denoiser $f_{s}(x^{(s)},\ldots,x^{(0)}) = f(x^{(s)})$, with $f(x) = \max(x,0)$, is an FPTAS for non-negative PCA on $X$ with i.i.d. subgaussian entries \cite{MR15}.\footnote{Technically $x^{(t)}$ may not be a unit vector nor non-negative, but AMP algorithms such as this one usually include a final ``rounding'' step---in this case, the rounding is just applying $f(x) = \max(x,0)$ followed by projection to the unit ball.}
+In this case, up to the Onsager correction, AMP coincides with projected gradient ascent with ``infinite'' step size.
+\end{example}
+
+We will allow adversarially-chosen perturbations in the following model.
+\begin{definition}[$\eps$-principal minor corruption]
+Given matrices $X,Y \in \R^{n\times n}$, we say $Y$ is an \emph{$\eps$-principal minor corruption} of $X$ if $Y-X$ is supported on an $\eps n \times \eps n$-principal minor.
+\end{definition}
+
+A mean-$0$ random variable $\bX$ is said to be \emph{$\sigma$-subgaussian} if for each integer $k \in \N$, $\E[|\bX|^k] \le \sigma^k k^{k/2}$.
+For example, a mean-$0$ Gaussian with variance $\sigma^2$ is $\sigma$-subgaussian, and a uniformly random sign $\in \{\pm 1\}$ is $1$-subgaussian.
+Note that rescaling a $\sigma$-subgaussian variable $\bX$ to $C \bX$ for constant $C$ rescales the subgaussian parameter to $C\sigma$.
+\subsection{Results}
+Our main theorem is the following.
+
+\begin{theorem}[Informal version of \pref{thm:main-principal}]\label{thm:main-intro}
+Suppose $\calA$ is a $T$-step AMP algorithm with $O(1)$-Lipschitz or polynomial denoiser functions.
+Let $X$ be a symmetric $n \times n$ matrix with i.i.d. $\frac{O(1)}{\sqrt{n}}$-subgaussian entries having mean $0$ and variance $\frac 1n$, and let $\vamp(X)$ be the output of $\calA$ on $X$.
+Then there exists an algorithm which when given access to an $\eps$-principal minor corruption $Y$ produces in time $O(\eps n^3 \log n)$ a vector $\hat v(Y)$  satisfying
+\[
+\|\hat v(Y) - \vamp(X)\|^2 \le O(\eps \log^d \tfrac{1}{\eps}) \cdot \|\vamp(X)\|^2,
+\]
+with probability $1-o(1)$ over the randomness of $X$, where $d = 1$ if the denoisers are Lipschitz, and $d = k^T$ if the denoisers are degree $\le k$ polynomials.
+\end{theorem}
+
+In words, given access to an adversarially corrupted matrix $Y$, our algorithm can find a vector $\hat v(Y)$ which is close to the output of AMP on the uncorrupted matrix $X$.\footnote{Since $X$ has bounded operator norm, this implies that $\hat v(Y)$ has objective value $\hat v^\top X\hat v$ within an additive $\tilde{O}(\sqrt{\eps})$ of the objective of $\vamp(X)$.}
+The result improves on that of \cite{IS24} in that it (1) runs in time $O(\eps n^3\log n)$ rather than $n^{\exp(T)}$, and (2) guarantees that $\|\calA(X) - \hat v(Y)\| \le f(\eps)\|\calA(X)\|$ for a function $f(\eps) \to_\eps 0$ which is independent of $n$ (but does depend on $T$), whereas in $\cite{IS24}$ the function $f(\eps)$ included a multiplicative factor of $\polylog(n)$, and thus was trivial unless $\eps = o(1)$.
+
+As noted in \cite{IS24}, an equivalent result is information-theoretically impossible under the stronger corruption model in which $X-Y$ is supported on $\eps n^2$ arbitrary entries (unless $\eps = o(n^{-1/2})$).
+
+As a direct corollary, we can robustly simulate Montanari's algorithm \cite{Mon21} for finding the ground state of the Sherrington-Kirkpatrick Hamiltonian---that is, an approximately optimal solution for Max-Cut with i.i.d. Gaussian edge weights.
+\begin{corollary}[Fast, robust Sherrington Kirkpatrick]
+Suppose $X$ is a symmetric matrix with entries sampled i.i.d. from $\calN(0,\frac{1}{n})$.
+Then there is an algorithm which when run on an $\eps$-principal minor corruption $Y$ of $X$, with probability $1-o(1)$ produces in time $O(\eps n^3\log n)$ a unit vector $\hat v(Y) \in \{\pm 1/\sqrt{n}\}^n$ achieving objective value $\hat v(Y)^\top X \hat v(Y) \ge \mathrm{OBJ_{AMP}} - O(\sqrt{\eps \log \frac{1}{\eps}})$.
+\end{corollary}
+The value $\mathrm{OBJ_{AMP}}$ is the objective value achieved by Montanari's AMP algorithm; modulo a widely-believed conjecture in statistical physics, $\mathrm{OBJ_{AMP}}$ approaches $\mathrm{OPT} = \max_{v \in \{\pm 1/\sqrt{n}} v^\top X v \approx 1.52$ as $T \to \infty$.
+The corollary follows from \pref{thm:main-intro} because Montanari's denoisers are Lipschitz, and the rounding scheme applied to place the final iterate in the hypercube is also Lipschitz.
+
+\medskip
+In \pref{sec:spectral}, we give a simple proof (along similar lines as the proof of \pref{thm:main-intro}) that AMP is robust to adversarial perturbations of small spectral norm.
+This fact is folklore, but we feel our proof is quite simple and may be of interest.
+\subsection{Experiments}
+
+Our algorithm is fast enough that it can be easily implemented and run on a laptop.
+We have run some experiments to demonstrate the utility of our method.
+We consider the non-negative PCA objective described in \pref{eg:nnpca}.
+In \cite{MR15}, it was shown that AMP with denoiser function $f(x) = \max(0,x)$ is an FPTAS for $\mathrm{OPT} = \max_{v \ge 0,\|v\|=1}v^\top X v = \sqrt{2}$.
+
+In \pref{fig:exp}, we show the result for $n = 3000, \eps = 0.02$, with the adversarial corruption given by perturbing an $\eps n\times\eps n$ principal minor by sampling two independent rank $50 = \frac{5}{6}\eps n$ Wishart matrices, each normalized to have expected Frobenius norm $100$, and adding one and subtracting the other.
+Without having taken pains to optimize the running time, the implementation in Python on a laptop takes less than 5 minutes.
+We have plotted (1) the correlation of our algorithm's output, $\hat v(Y)$, with $\vamp(X)$, and (2) the objective value of the output for the \emph{uncorrupted} matrix $X$, $\hat v(Y)^\top X \hat v(Y)$, as a function of the number of iterations.
+For comparison, we plot in \pref{fig:exp} the performance of (a) AMP on the corrupt matrix, $\vamp(Y)$, and (b) AMP on a ``naive'' spectral cleaning $\tilde{Y}$ of $Y$, given by deleting all larger-than-expected eigenvalues.
+Our procedure performs much better than AMP on the corrupt input.
+Empirically, the naive cleaning performance is comparable to ours, but unlike our algorithm, the naive procedure does not come with provable guarantees for arbitrary perturbations (and we suspect the naive procedure may be succeeding due to a small-$n$ effect).
+
+\begin{figure}
+\centering
+\includegraphics[width=0.49\textwidth]{correlation.png}
+\includegraphics[width=0.49\textwidth]{objective.png}
+\caption{Plot of the correlation of the vector $\hat v(Y)$ with the output of AMP on the ``clean'' matrix $X$, and of the objective value attained by $\hat v(Y)$ on the clean matrix $X$.}\label{fig:exp}
+\end{figure}
+
+\subsection{Discussion}
+
+We give a fast spectral algorithm for simulating AMP under adversarial principal minor corruptions.
+Our algorithm is an implementation of the ``spectral algorithms from sum-of-squares (SoS) analyses'' strategy introduced in \cite{HSSS16}.
+We find it to be a particularly striking example of this strategy---not only was the running time reduced from $n^{\exp(T)}$ to $O(n^3)$, but also, the analysis very transparently mimics/distills that of \cite{IS24} to yield a much cleaner argument.
+We draw a comparison to previous spectral-to-SoS analyses in robust statistics, most of which have been based on a ``filtering'' approach (e.g. \cite{JLST21,DKKLSS19}); in the filtering algorithms, the non-SoS analysis required significant additional tools.
+Another fitting comparison is to recent works obtaining robust spectral algorithms for community recovery in the stochastic block model \cite{MRW24,DOHS23,DONS22}, where it was important to have a very fine-grained understanding of the spectrum of specific matrices.
+In our case, we are able to get away with a much simpler analysis.
+
+Though we have improved on the result in \cite{IS24} in terms of running time and the robustness-accuracy tradeoff, we differ from our prior work in one aspect: we require a description of the denoisers $\calF$ used in the AMP algorithm $\calA$, whereas the algorithm in \cite{IS24} has access only to the low-degree moments of the joint distribution over $X,\calA(X)$.
+We find it unlikely that a fast algorithm could succeed without a description of $\calF$, but we pose this as a question nonetheless.
+
+Another question is whether our error guarantees are optimal, as a function of the number of AMP iterations $T$.
+In our theorem, the $\tilde{O}(\sqrt{\eps})$ hides factors that grow with the number of AMP iterations; however our experiments (\pref{fig:exp}) seem to suggest that the error stabilizes---is this a small $n$ effect?
+Or perhaps an artifact of the specific perturbation from our experiments?
+
+One clear direction for future work is making AMP robust when the input matrix $X$ has planted structure, rather than just having i.i.d. subgaussian entries.
+For example, AMP has been a successful algorithm for ``spiked matrix models'' in which $X = G + \lambda uu^\top$ with $G$ a Gaussian matrix and $uu^\top$ a rank-1 spike, the goal often being to find $u$ given $X$.
+In this case, it is not completely clear which noise model to study. 
+In some cases (e.g. when $u$ is sparse) a principal minor corruption could simply erase the spike $uu^\top$.
+However, it is an interesting question whether our techniques can be extended to this case---currently, our algorithm incorporates information about i.i.d. subgaussian variables, which makes it inappropriate for planted models (the same is true of \cite{IS24}).
+
+Finally, it is interesting to consider alternative corruption models.
+The principal minor corruption is tractable to study, and the fact that it is adversarial makes it a powerful model.
+We know from \cite{IS24} that a similar result is information-theoretically impossible under the strongest sparse adversarial corruption model, in which an arbitrary subset of $\eps n^2$ entries is perturbed.
+However, it would be interesting to consider alternative corruption models that more faithfully model the distribution shift one expects to see in practice, for example in the application of compressed sensing.
+
+\subsection{Technical overview}
+Though the proof of \pref{thm:main-intro} is not long, we briefly summarize the main ideas here. 
+For the sake of simplicity, in this technical overview we pretend that the AMP iteration has the form $x^{(t)} = X f(x^{(t-1)})$, ignoring the Onsager correction and the dependence on more than one prior iterate.
+
+Recall that we are given an $\eps$-principal minor corruption $Y$ of $X$.
+The fact that $X$ has i.i.d. subgaussian entries of variance $\frac{1}{n}$ implies that with high probability, $\|X\|_{\op} = O(1)$.
+The first step of our algorithm is a spectral procedure which removes $O(\eps n)$ rows and columns of $Y$, producing a matrix $\hat Y$ with $\|\hat Y\|_{\op} = O(1)$.
+Then, we run a modified version of the AMP algorithm on the cleaned input matrix $\hat Y$, producing iterates $y^{(1)},y^{(2)},\ldots$ just as the original AMP algorithm would have, except that at each iteration we \emph{clip} the entries $y^{(t)} = \hat Y f(\clip(y^{(t-1)}))$, so that the magnitude of all entries of $\clip(y^{(t-1)})$ does not exceed the $\eps$-quantile\footnote{In the proof we choose the threshold to not exactly correspond to the $\eps$-quantile, but this choice would have also worked and is simpler for the sake of this overview.} value $O(\polylog\frac{1}{\eps})$ of the entries in a typical iterate $x^{(t-1)}$ from a \emph{clean} input matrix.
+
+We argue that $\|y^{(t)} - x^{(t)}\| \le \tilde{O}(\sqrt{\eps}) \|x^{(t)}\|$ by induction on $t$;
+In the base case, $t=0$, the iterates are identical as $x^{(t)} = \vec{1} = y^{(t)}$.
+Now for $t\ge 1$, suppose that $x^{(t)}$ is the (unobserved) iterate AMP would have produced on $X$.
+Then 
+\begin{align}
+\left\|y^{(t)} - x^{(t)}\right\|
+&= \left\|\hat Y  f(\clip(y^{(t-1)})) - X f(x^{(t-1)})\right\|\nonumber \\
+&\le  \left\| \hat Y(f(\clip(y^{(t-1)})) - f(x^{(t-1)}))\right\| + \left\|(\hat Y - X) f(x^{(t-1)})\right\|\nonumber \\
+&\le  \left\| \hat Y\right\|_{\op}\left\|f(\clip(y^{(t-1)})) - f(x^{(t-1)})\right\| + \left\|(\hat Y - X) f(x^{(t-1)})\right\|\label{eq:terms}
+\end{align}
+The spectral cleaning ensures that $\|Y\|_{\op} = O(1)$.
+To further bound the first term in \pref{eq:terms}, consider the illustrative case of the denoiser $f(x) = x^2$.
+Then for any vectors $a,b$, $f(a) - f(b) = (a+b)\circ (a-b)$, for $\circ$ the entrywise product.
+Thus we have
+\begin{align}
+\left\|f(\clip(y^{(t-1)})) - f(x^{(t-1)})\right\|
+&= \left\|(\clip(y^{(t-1)}) + x^{(t-1)})\circ(\clip(y^{(t-1)}) - x^{(t-1)})\right\|\nonumber \\
+&\le \left\|\clip(y^{(t-1)})\right\|_\infty \cdot \left\|\clip(y^{(t-1)}) - x^{(t-1)}\right\| + \left\|x^{(t-1)}\circ(\clip(y^{(t-1)}) - x^{(t-1)})\right\| \label{eq:infty}
+\end{align}
+The first and second terms of \pref{eq:infty} are bounded in a similar manner, we begin by explaining the first.
+Because of the clipping procedure, $\|\clip(y^{(t-1)})\|_\infty = O(\polylog \frac 1\eps)$.
+Further, by the triangle inequality, 
+\begin{equation}
+\|\clip(y^{(t-1)}) - x^{(t-1)}\| \le \|\clip(y^{(t-1)}) - \clip(x^{(t-1)})\| + \|\clip(x^{(t-1)}) - x^{(t-1)}\|.\label{eq:clip}
+\end{equation}
+The first term on the right of \pref{eq:clip} can be bounded by $\tilde{O}(\sqrt{\eps})\cdot \|x^{(t-1)}\|$ from the inductive hypothesis, because the $\clip$ function is $1$-Lipschitz.
+The second term in \pref{eq:clip} can be bounded by $\tilde{O}(\sqrt{\eps})\cdot \|x^{(t-1)}\|$, 
+because the distribution of $x^{(t-1)}$'s entries is known, and is roughly that of independent polynomials in Gaussian random variables.
+To bound the second term from \pref{eq:infty}, we separate the contribution of the entries of $x^{(t-1)}$ which are bounded by $O(\polylog \frac{1}{\eps})$, to which we can apply an identical argument, and the entries which exceed this threshold, and then appeal to the fact that these integrate to a small total.
+A similar argument can be used for arbitrary polynomial $f$ (for Lipschitz $f$, \pref{eq:terms} can be bounded directly and the clipping is not necessary).
+
+To bound the second term in \pref{eq:terms}, we use the fact that $\hat Y -X$ can be written as the sum of a matrix $E$, supported on an $\eps n \times \eps n$ principal minor, and a matrix $F$ which is equal to the support of $-X$ on at most $O(\eps n)$ rows/columns---these are precisely the rows/columns of $Y$ which were removed to form $\hat Y$, but were not involved in the initial principal minor corruption.
+So, $\|(\hat Y - X) f(x^{(t-1)})\| \le \|Ef(x^{(t-1)})\| + \|Ff(x^{(t-1)})\|$.
+Since $E$ is supported on $\eps n$ columns, 
+\[
+\|E f(x^{(t-1)})\| \le \|E\|_{\op} \cdot \max_{I \subset [n],|I| = \eps n} \sum_{i\in I} f(x^{(t-1)})_i^2.
+\]
+Here again, because we know the order statistics of $x^{(t-1)}$, and because $f$ is required to be a well-behaved function, the maximum norm of $f(x^{(t-1)})$ when restricted to a subset of $\eps n$ coordinates is on the order of $\tilde{O}(\sqrt{\eps}) \|x^{(t-1)}\|$.
+Also, since $E$ is a submatrix of $\hat Y - X$, $\|E\|_{\op} \le \|\hat Y \|_{\op} + \|X\|_{\op} \le 12$.
+
+The matrix $F$ can be split into the part $F_1$ supported on $O(\eps n)$ columns, for which the argument is identical to the case of $E f(x^{(t-1)}$ above.
+But there is also a part $F_2$ supported on $O(\eps n)$ rows.
+Here, we have to take a different perspective: since $F_2$ is a restriction of $-X$ to the rows indexed by some set $T \subset [n]$ with $|T| = \eps n$, we have that $F_2 f(x^{(t-1)}) = (-X f(x^{(t-1)}))_T$, which is an $\eps n$-sparse subset of the vector $-X f(x^{(t-1)}$.
+But we understand the order statistics of this vector too! 
+Hence we have that $\|F_2 f(x^{(t-1)})\| = \tilde{O}(\sqrt{\eps})\|x^{(t-1)}\|$ as desired.
+
+Putting everything together, we have that $\|y^{(t)} - x^{(t)}\| \le \tilde{O}(\sqrt{\eps}) \cdot \|x^{(t-1)}\|$.
+The argument is now finished by again using our knowledge of the distribution of $x^{(t-1)}$ to conclude that $\|x^{(t-1)}\|$ and $\|x^{(t)}\|$ are within constant scalings of each other.
+
+\medskip
+
+
+Much of this analysis mirrors and simplifies the analysis in \cite{IS24}.
+There, a semidefinite program is used to obtain a pseudoexpectation of a ``cleaned'' version $\hat X$ of $Y$.
+The semidefinite program has formal variables for low-degree symmetric polynomials of $\hat X$.
+It adds constraints to try to enforce that $\|\hat X\|_{\op} =O(1)$, that $\hat X - Y$ be supported on a principal minor (by introducing indicator variables for ``clean'' rows and columns), as well as the constraint that some symmetric vector-valued polynomials in the entries of $\hat X$ have entries which are no larger than corresponding polynomials in $X$. 
+
+The high-level sequence of arguments mirrors those outlined in \pref{eq:terms} and the subsequent lines.
+We introduce some additional structure/arguments because our spectral cleaning step (for which we design a natural-in-hindsight spectral cleaning algorithm) deletes rows and columns.
+One advantage of the present argument over that in \cite{IS24} is that it is unclear how to make a semidefinite program leverage the order statistics of vector-valued polynomials, so in our prior work we crudely enforce a bound on the infinity norm of the vectors, which gives rise to $\polylog n$ factors.
+Here we are able to circumvent this because we clip our iterates by hand.
+
+

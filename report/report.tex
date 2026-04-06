@@ -1,0 +1,207 @@
+\documentclass[10pt]{article}
+
+\usepackage[english]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=0.66in]{geometry}
+\usepackage{microtype}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{caption}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{0pt}
+
+\title{Fast, Robust and General AMP\\[3pt]\large MVA Graph Discrete Inference report}
+\author{Janis AIAD}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\small
+MVA course: Graph Discrete Inference
+\end{center}
+
+\begin{abstract}
+This report summarizes a synthetic experimental study of three extensions of Approximate Message Passing: the classical Wigner setting, a robust pipeline under structured corruption, and a general non-symmetric model with variance and transpose-correlation profiles. The main text is organized for reading speed: each block states the setup, the measured quantity, the main observation, and the limitation. The figures are placed directly in the corresponding sections so the discussion and the visual evidence stay close to each other.
+\end{abstract}
+
+\section{Problems and solutions}
+
+This project is organized as a ladder of increasingly difficult inference problems. The starting point is the classical AMP setting: a symmetric Gaussian matrix, a simple denoiser, and a state-evolution prediction that is known in closed form. This first problem is the calibration stage. If the implementation cannot reproduce the expected Wigner behavior, then later claims about more complicated models would not be credible.
+
+The second problem is structural generality. Real interaction matrices are not always symmetric, homogeneous, or reducible to one scalar Onsager coefficient. This motivates the non-symmetric extension, where the matrix is described by a variance profile $S$ and a transpose-correlation profile $T$. In that regime, the solution is no longer a single averaged correction term, but a vector Onsager term that depends on the local structure of the matrix. The goal is to show that the algorithm reduces to standard AMP in the homogeneous limit, and then continues to behave predictably once heterogeneity is introduced.
+
+The third problem is robustness. Standard AMP can fail badly when the matrix is corrupted in a structured way, especially when a principal minor breaks the independence pattern assumed by the clean theory. The proposed solution is a two-stage robust pipeline: spectral cleaning first, then clipped AMP. The point is not to claim that this pipeline fixes every corruption model, but to test whether it successfully stabilizes the iteration under the attack it was designed for, and to document clearly where this advantage disappears.
+
+The final problem is transfer beyond the clean theoretical sandbox. Even if AMP works in the settings covered by state evolution or density evolution, one still wants to know whether it remains useful in application-style inverse problems and how it behaves under mismatch. This motivates the compressed-sensing imaging experiment and the off-model stress tests. The intended message is balanced: AMP can be fast and accurate when the data model matches the prior assumptions, but once one moves to alternative corruptions or heavy-tailed matrices, the theoretical prediction becomes heuristic and the numerical evidence must be interpreted more cautiously.
+
+\section{Experimental design}
+
+All experiments follow the same protocol. First, choose a synthetic model where the asymptotic AMP prediction is either known or strongly motivated. Second, compare the AMP iterate with a reference: state evolution, density evolution, a baseline without Onsager correction, or a deliberately mismatched model. Third, sweep one structural parameter at a time: corruption size, correlation profile, matrix size, denoiser, or measurement rate. This keeps every claim narrow and interpretable.
+
+Only one implementation detail matters for the whole report: every algorithm follows the same template, ``denoise, apply the matrix, subtract the Onsager correction''. The experiments therefore ask one common question: how must this correction change when the matrix model changes, and how robust is it to finite-size effects or model mismatch?
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.22\linewidth} >{\raggedright\arraybackslash}p{0.26\linewidth} >{\raggedright\arraybackslash}p{0.43\linewidth}}
+\toprule
+\textbf{Theme} & \textbf{Control parameter} & \textbf{Main observable} \\
+\midrule
+Classical AMP & time, with or without Onsager & empirical variance and Gaussianity of coordinates \\
+Robust AMP & corruption fraction and strength & relative MSE, spectra after cleaning, stability of trajectories \\
+Non-symmetric AMP & profiles $(S,T)$, block correlation, $n$ & reduction to Wigner, density-evolution agreement, variant comparison \\
+Imaging application & measurement rate and sparsity & reconstruction quality and convergence speed \\
+Stress tests & wrong corruption model, heavy tails & deviation from the reference trajectory \\
+\bottomrule
+\end{tabular}
+\caption{Compact map of the numerical study.}
+\label{tab:map}
+\end{table}
+
+\section{Classical AMP: the Onsager term is the stabilizing mechanism}
+
+\textbf{Setup.} One GOE matrix of size $n=1000$ is generated. The denoiser is the identity, the initialization is $x^0=\mathbf{1}$, and the algorithm is run for $15$ iterations. A plain power iteration on the same matrix is used as a control.
+
+\textbf{What is measured.} The main observable is the normalized variance $\|x^{(t)}\|_2^2/n$. It is compared with the state-evolution prediction. The coordinate distribution is also inspected at times $t=1,5,10$ with 50-bin histograms.
+
+\textbf{Main observation.} AMP stays close to the flat theoretical variance while the naive power iteration diverges quickly. This is the cleanest confirmation that the Onsager term is not cosmetic: it is the mechanism that removes self-feedback. The coordinate histograms are not perfectly Gaussian, but they are close enough that the state-evolution picture is numerically credible.
+
+\textbf{Limitation.} This remains a finite-size sanity check. The histogram tails still show visible holes, so the Gaussian statement should be read as an asymptotic trend, not as an exact finite-$n$ fact.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/01_amp_vs_power_iter.pdf}
+  \caption*{Variance stability with Onsager versus divergence without it.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/01_amp_gaussian.pdf}
+  \caption*{Coordinate histograms supporting the Gaussian heuristic.}
+\end{minipage}
+\end{figure}
+
+\section{Robust AMP: spectral cleaning helps, but only for the corruption it targets}
+
+\textbf{Setup.} A GOE matrix is corrupted on an $\varepsilon n \times \varepsilon n$ principal minor. The spectral-cleaning experiment uses $n=400$, $\varepsilon=0.05$, and corruption strengths in $\{0,2,5,10,15,20,30\}$. The algorithmic benchmark uses $n=300$, $T=8$ iterations, block strength $10$, and corruption fractions $\varepsilon \in \{0.005,0.01,0.02,0.05,0.08,0.10,0.15\}$ with $8$ seeds.
+
+\textbf{What is measured.} Spectrally, the question is whether cleaning removes the outliers and restores a regular bulk. Algorithmically, the main metric is the relative MSE with respect to the final clean-AMP iterate. Additional sweeps vary the clipping constant $C_T \in \{1,2,4,8,16,32,64,128\}$, the corruption strength $\{0,2,5,10,15,20,30,50\}$ at fixed $\varepsilon=0.03$, and the matrix size $n \in \{50,100,200,300,400\}$ for runtime.
+
+\textbf{Main observation.} Spectral cleaning restores a visibly cleaner bulk, and the cleaned-plus-clipped AMP pipeline strongly outperforms naive AMP as long as the corruption remains moderate. The method is also reasonably stable across a practical range of clipping values.
+
+\textbf{Limitation.} The gain decreases as $\varepsilon$ grows. The same pipeline is much less convincing under sparse entrywise corruption or dense additive noise. Even with several seeds, the residual spread remains visible. The correct reading is therefore model-specific robustness, not universal robustness.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/02_eigenvalue_spectra_zoom.pdf}
+  \caption*{Zoomed spectrum after cleaning.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/03_mse_vs_eps.pdf}
+  \caption*{Relative MSE versus corruption fraction.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/03_ct_sensitivity.pdf}
+  \caption*{Sensitivity to the clipping constant.}
+\end{minipage}
+\end{figure}
+
+\section{General non-symmetric AMP: structure enters through profiles and vector Onsager terms}
+
+\textbf{Setup.} The matrix model is controlled by a variance profile $S$ and a transpose-correlation profile $T$. The first check is the symmetric reduction: $n=500$, $12$ iterations, $S=\mathbf{1}/n$, $T=\mathbf{1}$, and initialization $x^0=\mathbf{1}$. The generator is then validated at $n=30$ with correlation parameter $\rho=0.6$ over $3000$ independent samples. The main block-correlated example uses two blocks of sizes $150$ and $150$ with $(\rho_1,\rho_2)=(0.9,0.3)$ and $20$ AMP steps.
+
+\textbf{What is measured.} Several observables are needed here: reduction to the classical Wigner AMP, empirical entrywise moments of the generator, Onsager coefficients in block models, variance trajectories, density-evolution overlays, and pairwise differences between AMP, AMP-W, and AMP-Z. Finite-size scaling is measured over $n\in\{100,200,400,800,2000\}$, averaging over $48$ matrices per size. A sparse-profile test also studies $d$-regular models with $d\in\{4,6,10,20,50\}$.
+
+\textbf{Main observation.} The general implementation reduces correctly to classical AMP in the homogeneous case. The synthetic generator matches its target moments. In block models, the Onsager feedback becomes visibly heterogeneous exactly where the theory predicts it should. Density evolution, estimated with $80\,000$ Monte Carlo samples up to time $10$, tracks the empirical variance well on block-correlated matrices of size $n=800$. The finite-size deviation decreases after averaging, and the three variants AMP, AMP-W, and AMP-Z stay close in benign regimes.
+
+\textbf{Limitation.} This is also the section where finite-size effects are most visible. A single realization can fluctuate enough to obscure the expected scaling, which is why averaging over many matrices is necessary. The density-evolution match is good, but not exact pointwise.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/04_symmetric_reduction.pdf}
+  \caption*{Reduction to the classical Wigner case.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/04_de_vs_empirical.pdf}
+  \caption*{Density evolution versus empirical variance.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/04_amp_variants.pdf}
+  \caption*{Comparison of AMP, AMP-W, and AMP-Z.}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/04_scaling_n.pdf}
+  \caption*{Finite-size scaling after averaging over many matrices.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/09_laplace_vs_goe_variance.pdf}
+  \caption*{Long-time drift under Laplace matrix mismatch.}
+\end{minipage}
+\end{figure}
+
+\section{Imaging application and stress tests}
+
+\textbf{Setup.} The application experiment is compressed sensing rather than direct denoising. The image size is $96\times 96$, so $n=9216$. The coefficient vector is sparse with $k=\lfloor 0.06\,n \rfloor$ nonzeros. The measurement dimension is $m=\lfloor 0.36\,n \rfloor$. The sensing matrix is Gaussian with entries scaled by $1/\sqrt{m}$, the noise level is $8\%$ of the measurement RMS, and both AMP and ISTA are run for $100$ iterations.
+
+\textbf{What is measured.} The main observable is reconstruction quality across iterations, compared between AMP and ISTA. The point is not to claim a full natural-image recovery benchmark, but to test whether the AMP mechanism remains useful in a matched sparse inverse problem.
+
+\textbf{Main observation.} AMP reaches a useful reconstruction regime faster than ISTA when the latent sparse model is correctly matched to the sensing setup. This is a meaningful application-level speed advantage.
+
+\textbf{Limitation.} The application remains synthetic and matched to the AMP assumptions. It should not be sold as a generic natural-image benchmark.
+
+\medskip
+
+\textbf{Stress tests.} Two additional experiments define the boundary of the framework. The first reuses the robust pipeline under alternative corruptions on matrices of size $n=260$, over $10$ AMP steps and $10$ random seeds, comparing principal-minor corruption with entrywise sparse corruption and dense Gaussian additive noise. The second replaces Gaussian Wigner entries by Laplace entries while keeping the same Gaussian state-evolution reference, with $n=900$ and $100$ AMP steps. These tests show that robustness is strongest when the attack matches the structured model used by the cleaning step, and that heavy-tailed mismatch can create a visible long-time drift away from the Gaussian reference.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/07_image_cs_amp_comparison.pdf}
+  \caption*{AMP versus ISTA in the matched compressed-sensing setup.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/08_alternative_corruption_mse.pdf}
+  \caption*{Robustness under alternative corruption mechanisms.}
+\end{minipage}
+\end{figure}
+
+\section{Bottom line}
+
+Taken together, the experiments support four simple conclusions. First, the classical Wigner benchmark confirms the core AMP mechanism: the Onsager correction stabilizes the iteration. Second, the robust pipeline is useful, but only for the corruption geometry it was designed for. Third, the non-symmetric extension works in a meaningful numerical sense: it reduces correctly to the classical case, matches target generator moments, and stays close to density evolution at realistic finite sizes. Fourth, the imaging and mismatch studies show both the strength and the limit of the framework: AMP can be fast in a matched sparse model, but its predictions become less universal once the matrix law or corruption model moves away from the reference assumptions.
+
+\section*{References}
+
+\begin{itemize}
+\item M. Bayati and A. Montanari, \emph{The dynamics of message passing on dense graphs, with applications to compressed sensing}, arXiv:1001.3448.
+\item A. Ivkov and T. Schramm, \emph{Robust AMP under principal-minor corruption}, arXiv:2411.02764.
+\item M.-Y. Gueddari, W. Hachem, and J. Najim, \emph{Approximate Message Passing for general non-Symmetric random matrices}, arXiv:2503.20409.
+\item D. Donoho, A. Maleki, and A. Montanari, \emph{Message Passing Algorithms for Compressed Sensing: I. Motivation and Construction}, arXiv:0911.4219.
+\end{itemize}
+
+\end{document}

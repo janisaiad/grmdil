@@ -1,0 +1,134 @@
+\section{Statistics of AMP iterate entries}\label{app:amp}
+
+The most important theorem for us is known as \emph{state evolution}, which intuitively states that the statistics of entries iterates of an AMP iteration behave somewhat like statistics of Gaussians. 
+There are two version of state evolution that will be important to us, corresponding to polynomial and Lipschitz iterations.
+
+\begin{theorem}[Polynomial State Evolution (e.g.~\protect{\cite[Theorem 4]{DBLP:conf/isit/BayatiLM12}} or~\protect{\cite[Theorem 4.21 and Theorem 5.2]{DBLP:journals/corr/abs-2404-07881}})]
+	Suppose that $x^0, x^1, \ldots, x^T$ is an AMP iteration corresponding to polynomial denoisers, with input $X$ a symmetric matrix having i.i.d $\frac {O(1)}{\sqrt n}$-subgaussian entries with mean $0$ and variance $\frac 1n$. 
+	Then, for any $\PL(k)$ function $\varphi: \R^{T+1}\rightarrow \R$, 
+	\[\plim_{n\rightarrow \infty} \frac 1n \sum_{i=1}^{n}\varphi(x^T_i,x^{T-1}_i,\ldots,x^0_i) = \E[\varphi(U^T, U^{T-1}, \ldots, U^0)]\]
+	where $U^0,U^1,\ldots,U^T$ form an appropriate Gaussian process with covariance independent of $n$.
+\end{theorem}
+
+To prove a similar theorem in the Lipschitz setting, we note from a remark in~\cite{DBLP:journals/corr/abs-2003-10431} that~\cite[Proposition 6]{DBLP:conf/isit/BayatiLM12} can be extended to handle Lipschitz denoiser functions, which implies the same universality as for polynomial denoisers.
+
+\begin{theorem}[Lipschitz State Evolution (e.g.~\protect{\cite[Theorem 2.3]{FVRS22}})]
+\label{thm:state-evolution}
+	Suppose that $x^0, x^1, \ldots, x^T$ is an AMP iteration corresponding to Lipschitz denoisers, with input $X$ a symmetric matrix having i.i.d $\frac {O(1)}{\sqrt n}$-subgaussian entries with mean $0$ and variance $\frac 1n$.  
+	Then, for any $\PL(k)$ function $\varphi: \R^{T+1}\rightarrow \R$, 
+	\[\plim_{n\rightarrow \infty} \frac 1n \sum_{i=1}^{n}\varphi(x^T_i,x^{T-1}_i,\ldots,x^0_i) = \E[\varphi(U^T, U^{T-1}, \ldots, U^0)]\]
+	where $U^0,U^1,\ldots,U^T$ form an appropriate Gaussian process with covariance independent of $n$.
+\end{theorem}
+
+As noted by~\cite[Remark 2.4]{FVRS22}, state evolution holds for Lipschitz denoisers when we consider $B_{t,j}$ instead of $b_{t,j}$ in the AMP iteration. By adapting the version of this proof presented in~\cite[Corollary 2]{berthier2020state}, we may also substitute $B_{t,j}$ for $b_{t,j}$ when considering polynomial denoisers.
+
+\subsection*{Consequences of state evolution for Pseudo-Lipschitz functions}
+
+We collect some facts about Pseudo-Lipschitz functions, after which we can prove \pref{cor:amp-conditioning}, which implies the concentration we need for order statistics of the AMP iterates.
+
+\begin{proposition}
+\label{prop:prod-pl}
+	Suppose that $f: \R^t\rightarrow \R$ is $\PL(a)$ with Lipschitz constant $L_1$ and $g: \R^t\rightarrow \R$ is $\PL(b)$ with Lipschitz constant $L_2$.
+	 Furthermore, suppose that $f(\vec 0) = g(\vec 0) = 0$. 
+	 Then, $f\cdot g\in \PL(a + b)$ with Lipschitz constant $12L_1 L_2$.
+\end{proposition}
+
+\begin{proof}
+	We may write
+	\[|f(x)g(x) - f(y)g(y)| \le \tfrac 12 |f(x) - f(y)|\cdot |g(x) + g(y)| + \tfrac 12|g(x) - g(y)|\cdot |f(x) + f(y)|.\]
+We can see that $|f(x)| \le L_1(1 + \|x\|^{a-1})\|x\|$ and $|g(x)|\le L_2(1 + \|x\|^{b-1})\|x\|$ by applying centeredness. 
+Therefore, for the first term we obtain that
+\begin{align*}
+|f(x) - f(y)|\cdot |g(x) + g(y)|	 &\le L_1 (1 + \|x\|^{a - 1} + \|y\|^{a-1})\|x - y\| \cdot L_2(\|x\| + \|y\| + \|x\|^{b} + \|y\|^{b})\\
+&= L_1 L_2 \|x - y\| \left[(1 + \|x\|^{a - 1} + \|y\|^{a-1}) (\|x\| + \|y\| + \|x\|^{b} + \|y\|^{b})\right]
+\end{align*}
+It remains to show that the product of the latter two terms is at most $C(1 + \|x\|^{a + b - 1} + \|y\|^{a + b - 1})$.
+Consider casing on whether $\max(\|x\|, \|y\|)\le 1$. If this is at most $1$, the above product is bounded by $12$.
+ Else, suppose without loss of generality that $\|x\| \ge \|y\|$ and $\|x\| > 1$. Then, we can bound the product by $3\|x\|^{a - 1} \cdot 4\|x\|^{b} = 12\|x\|^{a + b - 1}$. 
+ This implies that
+\[|f(x) - f(y)|\cdot |g(x) + g(y)| \le 12 L_1 L_2 (1 + \|x\|^{a + b - 1} + \|y\|^{a + b - 1})\|x - y\|\]
+and symmetrically for $|g(x) - g(y)|\cdot |f(x) + f(y)|$. 
+Thus, we have shown that $f\cdot g \in \PL(a + b)$ with Lipschitz constant $12L_1 L_2$.
+
+\end{proof}
+
+Finally, we prove \pref{cor:amp-conditioning}.
+
+\restatecorollary{cor:amp-conditioning}
+
+Before the proof, note that a priori we have no control over $\ind[g(\vec x_i)^2 > \theta]$ (this is not Pseudo-Lipschitz at any degree). However, we show that we can approximate it above and below by Pseudo-Lipschitz functions and thus still reason about it.
+
+\begin{claim}
+	There exists a sequence of Lipschitz functions $f_1(x; L)$ and $f_2(x; L)$ each having Lipschitz constant $L$ such that $f_1(x; L) \le \ind[x > \theta] \le f_2(x; L)$ and as $L\rightarrow\infty$ these bounding functions converge to $\ind[x^2 > \theta]$.
+\end{claim}
+
+\begin{proof}
+	Define 
+	\[f_1(x; L) = \begin{cases}
+ 0 & \qquad x \le \theta\\
+ L(x - \theta) & \qquad 	\theta < x \le \theta + \frac 1L\\
+ 1 & \qquad \text{otherwise}
+ \end{cases}
+ \qquad \text{and} \qquad
+ f_2(x; L) = \begin{cases}
+ 0 & \qquad x \le \theta - \frac 1L\\
+ L\left(x - \theta\right) + 1 & \qquad \theta - \frac 1L <	x \le \theta\\
+ 1 & \qquad \text{otherwise}
+ \end{cases}
+\]
+which by definition satisfy the given constraint.
+\end{proof}
+
+This implies that state evolution holds for indicators (and we can treat them as if they are another Lipschitz function).
+
+\begin{proof}[Proof of~\protect{\pref{cor:amp-conditioning}}]
+	Let's begin with the first bullet point. By state evolution, we have that 
+\[\plim_{n\rightarrow\infty} \frac 1n \sum_{i=1}^{n}f(\vec x_i)^2 \ind[g(\vec x_i)^2 > \theta] = \E_{U\sim N(0,\Sigma)}\left[f(\vec U)^2 \ind[g(\vec U)^2 > \theta]\right],\]
+where $\Sigma$ is the covariance matrix of $\vec U$.
+Note that for any $r \ge 1$, $ \boldsymbol{1}[x^2 > \theta] \le \frac{x^{2r}}{\theta^{r}}$ (by case analysis on whether $x^2 > \theta$).
+
+Therefore, we find that
+\[\E_{U\sim N(0,\Sigma)}\left[f(\vec U)^2 g(\vec U)^2 \ind[g(\vec U)^2 > \theta]\right] \le \frac 1{\theta^{r}}\E_U\left[(f(\vec U)g(\vec U)^r)^{2}\right].\]
+
+By~\pref{prop:prod-pl}, we have that $f(\vec U)g(\vec U)^r \in \PL(a + br)$.
+
+Define $h(\vec x) = f(\Sigma^{1/2}x)\cdot g(\Sigma^{1/2}x)^r$, which is also $\PL(a + br)$ and centered with Lipschitz constant at most $(12L\|\Sigma\|_{\op})^r$.
+In particular, we thus have that $h(\vec x) \le (12L\|\Sigma\|_{\op})^{r} \cdot (\|x\| + \|x\|^{a + br})$ and 
+\[h(\vec x)^{2} \le 2(12L\|\Sigma\|_{\op})^{2r}(\|x\|^2 + \|x\|^{2(a + br)}).\]
+Now, we may compute that
+\begin{align*}
+\E_{g\sim N(0,I)}[h(\vec g)^{2r}] &\le 2(12L\|\Sigma\|_{\op})^{2r} \cdot \left(1 + \sum_{k_0 + k_1 + \cdots + k_t = a + br} \,\,\,\prod_{i=0}^{t}\E\left[x_i^{2k_i}\right]\right)\\
+&\le 2(12L\|\Sigma\|_{\op})^{2r}\left(1 + \binom{t+a+br}{t} (2(a + br))^{a + br}\right)\\
+&\le 2(12L\|\Sigma\|_{\op})^{2r} \cdot (2(a + br))^{a + br + t}\\
+&\le (24L\|\Sigma\|_{\op})^{2r} \cdot (3br)^{br}
+\end{align*}
+where in the last two steps we used that $r\gg \max(a,t)$.\\ \\
+
+Now, we may use this to prove the second bullet point.
+We can assume without loss of generality that $f(\vec 0) = 0$: otherwise, note that $f(x)^2 \le 2(f(x) - f(0))^2 + 2f(0)^2$ so we can with a factor of $2$ loss consider centering $f$. 
+Furthermore, note that we only need to consider the top $\eps$ quantile of indices $i$ to prove the statement of the lemma. 
+Now, for any $\theta > 1$, consider writing
+\begin{align*}
+	\sum_{i=1}^{n}f(\vec x_i)^2\boldsymbol{1}[i\text{ in }\eps\text{ quantile}] &= \sum_{i=1}^{n}f(\vec x_i)^2\boldsymbol{1}[i\text{ in }\eps\text{ quantile}]\boldsymbol{1}[f(\vec x_i)^2 \le \theta] + \sum_{i=1}^{n}f(\vec x_i)^2\boldsymbol{1}[i\text{ in }\eps\text{ quantile}]\boldsymbol{1}[f(\vec x_i)^2 > \theta]\\
+	&\le \eps\theta \cdot n + \sum_{i=1}^{n}f(\vec x_i)^2\boldsymbol{1}[f(\vec x_i)^2 > \theta].
+\end{align*}
+Therefore, dividing both sides by $n$ and taking the $\plim$ implies that
+\[\plim_{n\rightarrow \infty}\frac 1n \sum_{i=1}^{n}f(\vec x_i)^2\boldsymbol{1}[i\text{ in }\eps\text{ quantile}] \le \eps \theta + \plim_{n\rightarrow \infty} \frac 1n \sum_{i=1}^{n}f(\vec x_i)^2\boldsymbol{1}[f(\vec x_i)^2 > \theta].\]
+
+Our goal is to show that by choosing $\theta = \Theta(\log^k \frac 1\eps)$, the latter expectation is $O(\eps \log^k \frac 1\eps)$ which would complete the proof.
+By the above result, we have that
+\[\plim_{n\rightarrow\infty} \frac 1n \sum_{i=1}^{n}f(\vec x_i)^2 \ind[f(\vec x_i)^2 > \theta] \le \frac 1{\theta^{r}}\cdot C^{2r} \cdot (3k r)^{k r}\]
+(since $f\in \PL(k)$). 
+Take $r = \log \frac 1\eps$ and $\theta = 3ek C^2\cdot r^k = \Theta_\eps(\log^k \frac 1\eps)$. 
+From here, we find that
+\begin{align*}
+\plim_{n\rightarrow\infty} \frac 1n \sum_{i=1}^{n}f(\vec x_i)^2 \ind[f(\vec x_i)^2 > \theta] &\le \frac 1{\theta^{r}}\cdot C^{2r} \cdot (3k r)^{k r}\\
+&= \left(\frac{3k C^2 \cdot r^k}{3ek C^2 \cdot r^k}\right)^r\\
+&\le \eps.\end{align*}
+Thus, we have that
+\begin{align*}
+	\plim_{n\rightarrow \infty}\frac 1n \sum_{i=1}^{n}f(\vec x_i)^2\boldsymbol{1}[i\text{ in }\eps\text{ quantile}] &\le \eps \theta + \E\left[f(\vec U)^2\boldsymbol{1}[f(U)^2 > \theta]\right] \le 3ekC^2 \cdot \eps \log^k \frac 1\eps
+\end{align*}
+which is exactly as desired.
+\end{proof}
+

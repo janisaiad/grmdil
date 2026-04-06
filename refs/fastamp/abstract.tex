@@ -1,0 +1,3 @@
+We give a fast, spectral procedure for implementing approximate-message passing (AMP) algorithms robustly.
+For any quadratic optimization problem over symmetric matrices $X$ with independent subgaussian entries, and any separable AMP algorithm $\calA$, our algorithm performs a spectral pre-processing step and then mildly modifies the iterates of $\calA$.
+If given the perturbed input $X + E \in \R^{n \times n}$ for any $E$ supported on a $\eps n \times \eps n$ principal minor, our algorithm outputs a solution $\hat v$ which is guaranteed to be close to the output of $\calA$ on the uncorrupted $X$, with $\|\calA(X) - \hat v\|_2 \le f(\eps) \|\calA(X)\|_2$ where $f(\eps) \to 0$ as $\eps \to 0$ depending only on $\eps$.

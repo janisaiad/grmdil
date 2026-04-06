@@ -5,6 +5,8 @@ description = "AMP"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "jax>=0.4.38",
+    "jaxlib>=0.4.38",
     "jupyter>=1.1.1",
     "jupytext>=1.18.1",
     "matplotlib>=3.9.3",
@@ -19,16 +21,17 @@ dependencies = [
     "tqdm>=4.67.1",
 ]
 
-
-
+[project.optional-dependencies]
+# GPU: pick the variant that matches your CUDA version (see https://jax.readthedocs.io/en/latest/installation.html)
+cuda12 = ["jax[cuda12]>=0.4.38"]
 
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-package-dir = {grmdil = "."} # you can write inside the brackets something like "Model1" = "models/model1/", "Model2" = "models/model2/"
-packages = ["grmdil"] # same, smth like ["Model1", "Model2"]
+package-dir = {grmdil = "."}
+packages = ["grmdil", "grmdil.amp"]
 
 
 

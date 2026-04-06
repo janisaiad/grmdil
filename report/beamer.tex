@@ -1,0 +1,204 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{metropolis}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{Fast, Robust and General AMP}
+\subtitle{Approximate Message Passing for General Random Matrices\\JAX Implementation, Benchmarks, and Limits}
+\author{Janis AIAD}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{frame}[t]{Why this project}
+\footnotesize
+\begin{itemize}
+\item \textbf{Fast:} one JAX stack, dense matrix--vector products, reusable experiment scripts.
+\item \textbf{Robust:} spectral cleaning plus clipped AMP under structured corruption.
+\item \textbf{General:} beyond Wigner with variance profile $S$ and transpose correlation profile $T$.
+\end{itemize}
+
+\vspace{6pt}
+\small
+\textbf{Shared iteration shape:} matrix--vector $\times$ denoiser $-$ \textbf{Onsager} correction; the limit is tracked by \textbf{state evolution} / \textbf{density evolution}.
+\end{frame}
+
+\begin{frame}[shrink=5,t]{Three AMP updates \quad\textnormal{\footnotesize Bayati--Montanari; Gueddari--Hachem--Najim; Ivkov--Schramm}}
+\footnotesize
+\textbf{1.\ Wigner / symmetric (Bayati--Montanari).} Standard symmetric model:
+\[
+x^{(t+1)} = W f_t(x^{(t)}) - \langle f_t'\rangle\, f_{t-1}(x^{(t-1)}).
+\]
+
+\textbf{2.\ General variance + transpose correlation (Gueddari et al.)} Write $W = S^{\odot 1/2}\odot X$ with $X$ $T$-correlated Gaussian:
+\[
+\mathrm{ons}_i^{(t)} = \sum_{j=1}^n V_{ij}\,\partial_x h(x_j^{(t)}), \quad
+x^{(t+1)} = W h(x^{(t)}) - \mathrm{ons}^{(t)}\odot h(x^{(t-1)}), \quad V = (S\odot S^\top)^{\odot 1/2}\odot T.
+\]
+
+\textbf{3.\ Corrupted observation, cleaned + clipped (Ivkov--Schramm).} Start from a bad matrix $Y$; build $\hat Y$ by \textbf{spectral cleaning}. Run the same scalar-Onsager AMP as in row~1 on $\hat Y$, then \textbf{clip} each coordinate:
+\[
+y^{(t+1)} = \mathrm{clip}^\varepsilon\!\left(\hat Y f_t(y^{(t)}) - \langle f_t'\rangle f_{t-1}(y^{(t-1)})\right).
+\]
+\end{frame}
+
+\begin{frame}{Baseline: why Onsager matters}
+\footnotesize
+\begin{itemize}
+\item Identity denoiser on GOE: AMP should keep $\|x^{(t)}\|^2/n$ stable and match state evolution.
+\item Without Onsager, the same recursion becomes a power iteration and diverges.
+\end{itemize}
+\vspace{-4pt}
+\begin{figure}
+\centering
+\includegraphics[width=0.82\textwidth]{figures/01_amp_vs_power_iter.pdf}
+\end{figure}
+\end{frame}
+
+\begin{frame}{General AMP: sanity check on Wigner}
+\footnotesize
+\begin{itemize}
+\item Feed a homogeneous symmetric matrix into the \emph{general} non-symmetric code.
+\item The per-index Onsager must collapse to the standard scalar coefficient.
+\end{itemize}
+\vspace{-4pt}
+\begin{figure}
+\centering
+\includegraphics[width=0.86\textwidth]{figures/04_symmetric_reduction.pdf}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Robust AMP}
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+\footnotesize
+\textbf{MSE vs corruption $\varepsilon$.} Spectral cleaning plus clipped AMP degrades gently; naive AMP on raw data diverges.
+\vspace{-4pt}
+\begin{figure}
+\includegraphics[width=\textwidth]{figures/03_mse_vs_eps.pdf}
+\end{figure}
+\end{column}
+\begin{column}{0.49\textwidth}
+\footnotesize
+\textbf{Spectra.} After cleaning, the bulk returns close to a semicircle-type reference.
+\vspace{-4pt}
+\begin{figure}
+\includegraphics[width=\textwidth]{figures/02_eigenvalue_spectra_zoom.pdf}
+\end{figure}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Density evolution vs empirical AMP}
+\footnotesize
+Homogeneous density evolution is implemented explicitly and compared with empirical AMP trajectories on structured block-correlated matrices.
+\vspace{-2pt}
+\begin{figure}
+\centering
+\includegraphics[width=0.84\textwidth]{figures/04_de_vs_empirical.pdf}
+\end{figure}
+\end{frame}
+
+\begin{frame}[t]{Imaging application (sparse DCT, CS-AMP)}
+\footnotesize
+This is \textbf{compressed sensing}, not pixel-domain AWGN denoising: sparse DCT coefficients, Gaussian measurements, then AMP or ISTA in coefficient space.
+\vspace{4pt}
+\begin{figure}
+\centering
+\includegraphics[width=0.624\textwidth]{figures/07_image_cs_amp_comparison.pdf}
+\end{figure}
+\end{frame}
+
+\begin{frame}[t]{Robustness: same pipeline, different attacks \quad\textnormal{\footnotesize Fig.~08}}
+\footnotesize
+The principal-minor model is the theorem-driven setting. We reuse the same recipe --- spectral cleaning of $\hat Y$, then clipped AMP --- on other corruptions: sparse entrywise noise and dense additive GOE noise. \textbf{Median} relative MSE is measured against AMP on the clean matrix (methodological stress test).
+\vspace{4pt}
+\begin{figure}
+\centering
+\includegraphics[width=0.46\textwidth]{figures/08_alternative_corruption_mse.pdf}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Takeaway}
+\footnotesize
+\begin{itemize}
+\item \textbf{Baseline:} Onsager is the difference between a stable AMP trajectory and a diverging power-like iteration.
+\item \textbf{General:} the same code handles $S,T$-structured matrices and recovers the Wigner case exactly.
+\item \textbf{Robust:} spectral cleaning plus clipping stabilizes AMP under principal-minor corruption and remains useful in nearby stress tests.
+\item \textbf{Application:} the repository also contains CS-AMP for sparse DCT reconstruction.
+\item \textbf{Limits:} all evidence is synthetic; heavy-tailed and off-model settings must be treated honestly.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[squeeze]{Validated predictions (synthetic)}
+\tiny
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}p{0.80\linewidth}c@{}}
+\toprule
+\textbf{Claim} & OK \\
+\midrule
+\multicolumn{2}{@{}l@{}}{\scriptsize\textbf{Baseline / non-symmetric}} \\
+\midrule
+Standard AMP stays stable on GOE while power iteration diverges & $\checkmark$ \\
+General AMP matches standard AMP on Wigner (sanity check) & $\checkmark$ \\
+DE tracks empirical variance in homogeneous structured settings & $\checkmark$ \\
+AMP / AMP-W / AMP-Z show compatible finite-$n$ behavior & $\checkmark$ \\
+\midrule
+\multicolumn{2}{@{}l@{}}{\scriptsize\textbf{Robust}} \\
+\midrule
+Spectral cleaning restores an interpretable bulk spectrum & $\checkmark$ \\
+Robust AMP improves MSE under principal-minor corruption & $\checkmark$ \\
+Same robust pipeline remains useful on alternative corruption models & $\checkmark$ \\
+\midrule
+\multicolumn{2}{@{}l@{}}{\scriptsize\textbf{Implementation / application}} \\
+\midrule
+One JAX stack covers symmetric, robust, non-symmetric, and CS-AMP code & $\checkmark$ \\
+CS-AMP imaging example (sparse DCT; Fig.~07) & $\checkmark$ \\
+Heavy-tailed / off-model mismatch benchmark included (Fig.~09, backup) & $\checkmark$ \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}[standout]
+Thank you
+
+\vspace{10pt}
+\href{https://github.com/janisaiad/grmdil}{\texttt{github.com/janisaiad/grmdil}}
+\end{frame}
+
+\appendix
+
+\begin{frame}{Gaussianity of coordinates}
+\footnotesize
+Finite-$n$ histograms of AMP coordinates still look close to the Gaussian state-evolution picture.
+\begin{figure}
+\centering
+\includegraphics[width=0.86\textwidth]{figures/01_amp_gaussian.pdf}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Three Onsager variants}
+\footnotesize
+All three non-symmetric variants share the same limiting picture but differ in how the Onsager coefficient is estimated.
+\begin{figure}
+\centering
+\includegraphics[width=0.84\textwidth]{figures/04_amp_variants.pdf}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Heavy-tailed warning}
+\footnotesize
+The Gaussian state-evolution curve should not be exported blindly to Laplace Wigner-like matrices.
+\begin{figure}
+\centering
+\includegraphics[width=0.84\textwidth]{figures/09_laplace_vs_goe_variance.pdf}
+\end{figure}
+\end{frame}
+
+\end{document}

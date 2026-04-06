@@ -1,0 +1,56 @@
+\section{AMP preliminaries}
+
+To complete \pref{def:amp} from the introduction, we must define the Onsager correction term.
+\begin{definition}[Onsager correction]\label{def:onsager}
+The \emph{Onsager correction term} for the AMP algorithm defined by denoisers $\calF = f_1,\ldots$ on input $X$ with iterates $x^{(0)},x^{(1)},\ldots$ is the quantity
+\[
+\Delta_t(v_{t},\ldots,v_0) = \sum_{j=1}^{t} B_{t,j} \cdot f_{j-1}(x^{(j-1)},\ldots,x^{(0)})
+\]
+where $B_{t,j} = \E_X[b_{t,j}]$ where $b_{t,j}$ is the normalized divergence of $f_t$ with respect to $x^{(j)}$:
+\[ 
+b_{t,j} = \frac 1n\sum_{i=1}^{n}\left.\frac{\partial f_t(x_i^{t},\ldots,u_i^{j},\ldots,,x_i^{0})}{\partial u_i^j}\right|_{u^j\rightarrow x^j}.
+\]
+\end{definition}
+
+We remark that the Onsager correction is usually defined with the function $b_{t,j}$ in place of the constant $B_{t,j}$ (and in fact, generally one would estimate $B_{t,j}$ from data by computing $b_{t,j}$).
+For technical reasons it is easier for us to work with $B_{t,j}$.
+As was previously noted in the literature \cite[Remark 2.4]{FVRS22}, when the denoisers are well-behaved this is effectively without loss of generality because the iterates produced by using $b_{t,j}$ vs. $B_{t,j}$ are $o(1)$-close; we discuss this further in \pref{app:amp}.
+
+
+\begin{definition}[Pseudo-Lipschitz Functions]
+A function $\varphi: \R^t\rightarrow \R$ is called Pseudo Lipschitz of order $k$ (or $\PL(k)$) if 
+\[|\varphi(x) - \varphi(y)| \le L\left(1 + \|x\|_2^{k-1} + \|y\|_2^{k-1}\right) \|x - y\|_2\]
+for all $x, y\in \R^t$.
+\end{definition}
+
+Note that a function is Lipschitz exactly when it is $\PL(1)$, and a polynomial of degree $k$ lies in $\PL(k)$. By a slight abuse of notation, we will say that constants lie in $\PL(0)$.
+\medskip
+
+We will need information about the order statistics of the entries of our iterates, $x^{(t)}$.
+When we run AMP with polynomial denoiser functions, each iterate $x^{(t)}$ is a symmetric (fixed by coordinate relabeling), vector-valued polynomial in the entries of $X$.
+So each entry is a bounded-degree polynomial of independent subgaussian random variables. 
+
+While the entries of $x^{(t)}$ are not independent, they are sufficiently close to independent that for simple functions $g:\R \to \R$, the average $\frac{1}{n}\sum_{i=1}^n g(x^{(t)}_i)$ concentrates fairly well around the expectation of $g$ on a polynomial of Gaussians.
+The same is true when the denoiser functions are Lipschitz.
+This fact is known as ``state evolution'' in the AMP literature.
+In the next corollary, we state a useful consequence that will allow us to control the order statistics of our iterates.
+\begin{corollary}
+\torestate{
+\label{cor:amp-conditioning}
+	Suppose that $f: \R^{t+1} \rightarrow \R$ is $\PL(k)$ for $k\ge 0$ and $g: \R^{t+1}\rightarrow \R$ is $\PL(\ell)$ with $g(\vec 0) = 0$ and $\ell \ge 1$. 
+Suppose $\vec{x} = x^{(t)}$ is an AMP iterate resulting from the application of Pseudo Lipschitz denoisers on input $X$ a symmetric matrix with i.i.d. $\frac{O(1)}{\sqrt{n}}$-subgaussian entries having mean $0$ and variance $\frac 1n$. 
+Furthermore, let $C > 0$ be a constant (possibly depending on $t$).  
+Then, the following hold:
+	\begin{itemize}
+	\item For any $r\gg \max(t,k)$,
+	\[\plim_{n\rightarrow\infty} \frac 1n \sum_{i=1}^{n}f(\vec x_i)^2 \ind[g(\vec x_i)^2 > \theta] \le \frac 1{\theta^{r}}\cdot C^{2r}\cdot (3\ell r)^{\ell r}.\]
+	
+	\item For every $I\subseteq [n]$ with $|I| \le \eps n$,
+\[\plim_{n\rightarrow\infty}\frac 1n \sum_{i\in I}f(\vec x_i)^2 \le C\eps\log^{k}\frac 1\eps.\]
+	\end{itemize}
+}
+\end{corollary}
+
+We prove this corollary in~\pref{app:amp}.
+
+Sometimes we will use the phrase ``Almost-Triangle Inequality'' to refer to the inequality $(a + b)^2 \le 2a^2 + 2 b^2$.

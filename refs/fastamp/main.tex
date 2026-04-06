@@ -1,0 +1,48 @@
+\documentclass[11pt,letterpaper]{article}
+
+
+\usepackage{ramp}
+\include{macros}
+
+\author{Misha Ivkov\thanks{Stanford University. \texttt{mishai@stanford.edu}. Supported by NSF Graduate Research Fellowship.} \and Tselil Schramm\thanks{Stanford University.  \texttt{tselil@stanford.edu}. Supported by NSF CAREER award \# 2143246.}}
+
+\title{Fast, robust approximate message passing}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{abstract}
+\end{abstract}
+
+{ \hypersetup{hidelinks} \tableofcontents }
+\thispagestyle{empty}
+\clearpage
+\setcounter{page}{1}
+
+
+\input{intro}
+
+\input{definitions}
+
+\input{principal}
+
+\input{small-spectral}
+
+\subsection*{Acknowledgments}
+We thank Spencer Compton, Sam Hopkins and Andrea Montanari for helpful discussions.
+
+\bibliographystyle{alpha}
+\bibliography{main}
+
+\appendix
+
+\addcontentsline{toc}{section}{Appendices}
+
+\input{appendix-pl}
+
+\end{document}
+
+
+\end{document}

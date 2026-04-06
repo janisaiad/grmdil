@@ -1,0 +1,150 @@
+\newcommand{\etalchar}[1]{$^{#1}$}
+\begin{thebibliography}{DKK{\etalchar{+}}19}
+
+\bibitem[BLM12]{DBLP:conf/isit/BayatiLM12}
+Mohsen Bayati, Marc Lelarge, and Andrea Montanari.
+\newblock Universality in polytope phase transitions and iterative algorithms.
+\newblock In {\em Proceedings of the 2012 {IEEE} International Symposium on
+  Information Theory, {ISIT} 2012, Cambridge, MA, USA, July 1-6, 2012}, pages
+  1643--1647. {IEEE}, 2012.
+
+\bibitem[BM11]{BM11}
+Mohsen Bayati and Andrea Montanari.
+\newblock The dynamics of message passing on dense graphs, with applications to
+  compressed sensing.
+\newblock {\em {IEEE} Transactions on Information Theory}, 57(2):764--785,
+  2011.
+
+\bibitem[BMN20]{berthier2020state}
+Raphael Berthier, Andrea Montanari, and Phan-Minh Nguyen.
+\newblock State evolution for approximate message passing with non-separable
+  functions.
+\newblock {\em Information and Inference: A Journal of the {IMA}}, 9(1):33--79,
+  2020.
+
+\bibitem[Bol14]{Bolt14}
+Erwin Bolthausen.
+\newblock An iterative construction of solutions of the {TAP} equations for the
+  {S}herrington--{K}irkpatrick model.
+\newblock {\em Communications in Mathematical Physics}, 325(1):333--366, 2014.
+
+\bibitem[CL20]{DBLP:journals/corr/abs-2003-10431}
+Wei{-}Kuo Chen and Wai{-}Kit Lam.
+\newblock Universality of approximate message passing algorithms.
+\newblock {\em CoRR}, abs/2003.10431, 2020.
+
+\bibitem[CZK14]{CZK14}
+Francesco Caltagirone, Lenka Zdeborov{\'a}, and Florent Krzakala.
+\newblock On convergence of approximate message passing.
+\newblock In {\em 2014 {IEEE} International Symposium on Information Theory},
+  pages 1812--1816. {IEEE}, 2014.
+
+\bibitem[DdHS23]{DOHS23}
+Jingqiu Ding, Tommaso d’Orsi, Yiding Hua, and David Steurer.
+\newblock Reaching {K}esten-{S}tigum threshold in the stochastic block model
+  under node corruptions.
+\newblock In {\em The Thirty Sixth Annual Conference on Learning Theory}, pages
+  4044--4071. PMLR, 2023.
+
+\bibitem[DdNS22]{DONS22}
+Jingqiu Ding, Tommaso d'Orsi, Rajai Nasser, and David Steurer.
+\newblock Robust recovery for stochastic block models.
+\newblock In {\em 2021 {IEEE} 62nd Annual Symposium on Foundations of Computer
+  Science ({FOCS})}, pages 387--394. {IEEE}, 2022.
+
+\bibitem[DKK{\etalchar{+}}19]{DKKLSS19}
+Ilias Diakonikolas, Gautam Kamath, Daniel Kane, Jerry Li, Jacob Steinhardt, and
+  Alistair Stewart.
+\newblock Sever: A robust meta-algorithm for stochastic optimization.
+\newblock In {\em International Conference on Machine Learning}, pages
+  1596--1606. {PMLR}, 2019.
+
+\bibitem[DM14]{DM14}
+Yash Deshpande and Andrea Montanari.
+\newblock Information-theoretically optimal sparse pca.
+\newblock In {\em 2014 {IEEE} International Symposium on Information Theory},
+  pages 2197--2201. {IEEE}, 2014.
+
+\bibitem[DMM09]{DMM09}
+David~L Donoho, Arian Maleki, and Andrea Montanari.
+\newblock Message-passing algorithms for compressed sensing.
+\newblock {\em Proceedings of the National Academy of Sciences},
+  106(45):18914--18919, 2009.
+
+\bibitem[FVRS22]{FVRS22}
+Oliver~Y Feng, Ramji Venkataramanan, Cynthia Rush, and Richard~J Samworth.
+\newblock A unifying tutorial on approximate message passing.
+\newblock {\em Foundations and Trends in Machine Learning}, 15(4):335--536,
+  2022.
+
+\bibitem[HSSS16]{HSSS16}
+Samuel~B Hopkins, Tselil Schramm, Jonathan Shi, and David Steurer.
+\newblock Fast spectral algorithms from sum-of-squares proofs: tensor
+  decomposition and planted sparse vectors.
+\newblock In {\em Proceedings of the forty-eighth annual {ACM} symposium on
+  Theory of Computing}, pages 178--191, 2016.
+
+\bibitem[IS24]{IS24}
+Misha Ivkov and Tselil Schramm.
+\newblock Semidefinite programs simulate approximate message passing robustly.
+\newblock In {\em Proceedings of the 56th Annual {ACM} Symposium on Theory of
+  Computing}, pages 348--357, 2024.
+
+\bibitem[JLST21]{JLST21}
+Arun Jambulapati, Jerry Li, Tselil Schramm, and Kevin Tian.
+\newblock Robust regression revisited: Acceleration and improved estimation
+  rates.
+\newblock {\em Advances in Neural Information Processing Systems},
+  34:4475--4488, 2021.
+
+\bibitem[JP24]{DBLP:journals/corr/abs-2404-07881}
+Chris Jones and Lucas Pesenti.
+\newblock Diagram analysis of iterative algorithms.
+\newblock {\em CoRR}, abs/2404.07881, 2024.
+
+\bibitem[KMS{\etalchar{+}}12]{KMSSZ12}
+Florent Krzakala, Marc M{\'e}zard, Francois Sausset, Yifan Sun, and Lenka
+  Zdeborov{\'a}.
+\newblock Probabilistic reconstruction in compressed sensing: algorithms, phase
+  diagrams, and threshold achieving matrices.
+\newblock {\em Journal of Statistical Mechanics: Theory and Experiment},
+  2012(08):P08009, 2012.
+
+\bibitem[Mon12]{Mon12}
+Andrea Montanari.
+\newblock Graphical models concepts in compressed sensing.
+\newblock {\em Compressed Sensing: Theory and Applications}, page 394, 2012.
+
+\bibitem[Mon21]{Mon21}
+Andrea Montanari.
+\newblock Optimization of the {S}herrington--{K}irkpatrick {H}amiltonian.
+\newblock {\em {SIAM} Journal on Computing}, (0):FOCS19--1, 2021.
+
+\bibitem[MR15]{MR15}
+Andrea Montanari and Emile Richard.
+\newblock Non-negative principal component analysis: Message passing algorithms
+  and sharp asymptotics.
+\newblock {\em {IEEE} Transactions on Information Theory}, 62(3):1458--1484,
+  2015.
+
+\bibitem[MRW24]{MRW24}
+Sidhanth Mohanty, Prasad Raghavendra, and David~X Wu.
+\newblock Robust recovery for stochastic block models, simplified and
+  generalized.
+\newblock In {\em Proceedings of the 56th Annual {ACM} Symposium on Theory of
+  Computing}, pages 367--374, 2024.
+
+\bibitem[RSFS19]{RSFS19}
+Sundeep Rangan, Philip Schniter, Alyson~K Fletcher, and Subrata Sarkar.
+\newblock On the convergence of approximate message passing with arbitrary
+  matrices.
+\newblock {\em {IEEE} Transactions on Information Theory}, 65(9):5339--5351,
+  2019.
+
+\bibitem[Ver18]{Ver18}
+Roman Vershynin.
+\newblock {\em High-dimensional probability: An introduction with applications
+  in data science}, volume~47.
+\newblock Cambridge university press, 2018.
+
+\end{thebibliography}

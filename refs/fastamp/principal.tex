@@ -1,0 +1,358 @@
+\section{Making AMP robust to principal minor corruptions}
+
+In this section, we prove our main theorem.
+
+\begin{theorem}[Main Theorem]
+\label{thm:main-principal}
+Let $\calF$ be an AMP iteration consisting of either Lipschitz or polynomial denoiser functions. 
+Suppose that $X$ is a symmetric matrix with i.i.d. entries of mean $0$, variance $\frac{1}{n}$, and subgaussian parameter $\frac{O(1)}{\sqrt{n}}$. 
+Let $\vAMP(X)$ denote the output of the $T$-step AMP algorithm on input $X$, and set $d$ to be the degree of $\vAMP(X)$ as a polynomial, or $1$ if the denoisers are Lipschitz.\footnote{This aligns with the \emph{pseudo-Lipschitz} degree of $\vAMP(X)$, which functions similarly to the degree as a polynomial.}
+Then, with probability $1-o(1)$ over the choice of $X$, \pref{alg:robustamp} run on any $\eps$-principal minor corruption $Y$ of $X$, produces in time $O(\eps n^3 \log n)$ a vector $\hat v(Y)$ which satisfies
+\[\left\|\hat v(Y) - \vAMP(X)\right\|_2^2 \le O\left(\eps \log^{d} \frac 1\eps\right)\cdot \|\vAMP(X)\|_2^2.\]
+\end{theorem}
+
+Our algorithm consists of a pre-processing step, followed by a ``robust'' simulation of AMP:
+\begin{enumerate}
+	\item In the pre-processing step, we spectrally clean $Y$ by removing rows and columns to produce a matrix $\hat Y$ with $\|\hat Y\|_{\op} = O(1)$.
+	\item Then, we run AMP on $\hat Y$, but with the following modification: after each iteration, we clip the iterate (coordinate-wise) to ensure all coordinates have not-too-large an absolute value.
+\end{enumerate}
+
+The following definitions will help us to describe our algorithm.
+
+\begin{definition}
+For $\eps > 0$, define $\cutoff(\eps) = \sqrt{C_T\log \frac 1\eps}$ for an appropriately large $C_T$ depending on $T$, the total number of AMP iterations.\footnote{In practice, $C_T = 16$ is a reasonable value.}
+	The ``$\eps$-clip'' of $y\in \R$ is now defined to be 
+\[
+\clip^\eps(y) = \begin{cases}
+y & |y| \le \cutoff(\eps)\\
+ \sign(y)\cdot \cutoff(\eps) & |y| > \cutoff(\eps)
+\end{cases}
+\]
+\end{definition}
+
+\begin{definition}[Matrix restriction]
+	Given a matrix $Y\in \R^{n\times n}$, $\hat{Y}$ is an $\eps$-\emph{restriction} if there exists a set $S\subseteq [n]$ with $|S| \le \eps n$ such that zeroing out the rows and columns of $Y$ with indices in $S$ yields $\hat{Y}$.
+\end{definition}
+
+Pictorially, this is as follows:
+\[Y = 
+\begin{bmatrix}
+ 	Y_{S,S} & Y_{S,\overline S}\\
+ 	Y_{\overline S, S} & Y_{\overline S, \overline S}
+ \end{bmatrix}
+\longrightarrow 
+ \hat Y = \begin{bmatrix}
+ \mathbf 0_{S,S} & \mathbf 0_{S,\overline S}\\
+ \mathbf 0_{\overline S, S} & Y_{\overline S, \overline S}	
+ \end{bmatrix}.
+\]
+
+\begin{algorithmSELF}[Robust AMP]\label{alg:robustamp}
+\textbf{Input: } A symmetric $n \times n$ matrix $Y$.
+
+\noindent \textbf{Operation: }
+\vspace{-0.2cm}
+\begin{enumerate}[noitemsep]
+	\item Compute a restriction $\hat{Y}$ of $Y$ satisfying $\|\hat Y\|_{\op} \le 5 \cdot \E[\|X\|_{\op}]$ using~\pref{alg:spectral-cleaning}.
+	\item For $t = 1,\ldots,T$, set $y^{(t)}$ to be the clipped AMP iteration
+	\[y^{(t)} = \clip^{\eps}\left(\hat{Y}f_t(y^{(t-1)},\ldots,y^{(0)}) - \sum_{j=1}^{t}B_{t,j}\cdot f_{j-1}(y^{(j-1)},\ldots,y^{(0)})\right).\]
+\end{enumerate}
+
+\noindent \textbf{Output: } The vector $\hat v = y^{(T)}$.
+	
+\end{algorithmSELF}
+
+\pref{thm:main-principal} is a consequence of the following two lemmas, one for each step of \pref{alg:robustamp}.
+
+\begin{lemma}[Efficient spectral cleaning]\torestate{
+\label{lem:spectral-cleaning}
+Suppose $X$ is a symmetric $n \times n$ matrix with i.i.d. entries of mean zero, variance $\frac{1}{n}$, and subgaussian parameter $\frac{O(1)}{\sqrt{n}}$.
+With probability $1-o(1)$ over $X$, \pref{alg:spectral-cleaning} run on any $\eps$-principal minor corruption $Y$ of $X$ with threshold value $K = 5 \E[\|X\|_{\op}]$ outputs in time $O(\eps n^3 \log n)$ a matrix $\hat Y$ which is a $4\eps$-restriction of $Y$ and satisfies $\|\hat Y\|_{\op} = O(1)$.
+}
+\end{lemma}
+
+\begin{lemma}[Success of AMP on restrictions]\torestate{
+\label{lem:amp-success-restriction}
+Suppose $X$ is an $n\times n$ matrix with i.i.d. entries of mean zero, variance $\frac{1}{n}$ and subgaussian parameter $\frac{O(1)}{\sqrt{n}}$-subgaussian entries.
+Suppose that $Y$ is an $\eps$-principal minor corruption of $X$ and $\hat{Y}$ is a $4\eps$-restriction of $Y$ with $\|\hat{Y}\|_{\op} = O(1)$. 
+Then the clipped AMP iteration from \pref{alg:robustamp} on $\hat{Y}$ produces a vector $\hat{v}$ such that $\|\hat{v} - \vAMP(X)\|_2^2 \le O(\eps \log^d \frac 1\eps) \|\vAMP(X)\|_2^2$ with probability $1 - o_n(1)$ over the choice of $X$.
+}	
+\end{lemma}
+
+When combined, these two lemmas immediately imply~\pref{thm:main-principal}.
+
+\subsection{Spectral cleaning}
+
+The goal of this section is to prove~\pref{lem:spectral-cleaning}.
+Here we present the algorithm to construct $\hat Y$ which is a $4\eps$-restriction of $Y$ and has $\|\hat{Y}\|_{\op} = O(1)$.
+
+\begin{algorithmSELF}[Spectral cleaning of principal minor corruptions]
+\label{alg:spectral-cleaning}	
+
+\textbf{Input: } A symmetric $n \times n$ matrix $Y$, and a threshold value $K \ge 0$.
+
+\noindent\textbf{Operation: } 
+\begin{enumerate}[noitemsep]	
+	\item Let $\hat{Y} = Y$.
+
+	\item While $\|\hat{Y}\|_{\op} > K$:
+	\begin{enumerate}
+		\item Let $v$ be the eigenvector of $\hat Y$ with eigenvalue of largest magnitude.
+		\item Sample $i\in [n]$ with probability $v_i^2$.
+		\item Zero out the $i$-th row and column of $\hat Y$.
+	\end{enumerate}
+\end{enumerate}
+
+\noindent \textbf{Output: } Matrix $\hat{Y}$.
+\end{algorithmSELF}
+
+Note that critically we do not require that we exactly recover the corrupted rows and columns: all that matters is that we remove the indices that contribute the most to the spectral corruption. 
+
+\begin{proof}[Proof of~\protect{\pref{lem:spectral-cleaning}}]
+Certainly, the algorithm terminates since no index can be sampled more than once. 
+We will show that with high probability, $O(\eps) n$ indices are removed.
+The runtime bound can be deduced from noting that we have to run power iteration at most once per index removal, each run taking $O(n^2\log n)$ time. 
+
+For convenience, let $\alpha = \E[\|X\|_{\op}]$, and recall our threshold is $K = 5\alpha$.
+Since $X$ has independent subgaussian entries, with high probability $\|X\|_{\op} \le \alpha +o(1)$.
+Let $Q$ denote the set of corrupted indices in $Y$. 
+Furthermore, let $Y^{(0)} = Y, Y^{(1)}, \ldots, Y^{(t)}$ denote the matrix $\hat{Y}$ after each iteration of the while loop.
+Similarly define $E^{(t)}$ and $Q^{(t)}$ (the non-zeroed out corrupted indices).
+
+Note that if all indices in $Q$ are removed, the while loop will terminate (it can terminate in other instances, but this is just one stopping condition).
+We show that with high probability we will reach $\|Y^{(t)}\|_{\op} \le 5\alpha$ within $4\eps n$ iterations (an thus $\hat Y$ is a $4\eps$-restriction of $Y$) using a win-win analysis: either we reach a small operator norm before removing all of $Q$ or we remove all of $Q$ (which implies the remaining matrix has norm $\le \alpha + o(1)$, because it is a principal minor of $X$).
+In particular, the crux of the argument is the following:
+
+\begin{claim}
+Let $v$ be the top eigenvector of $Y^{(t)}$ and suppose $\|Y^{(t)}\|_{\op} > 5\alpha$. Then with high probability over $X$,
+\[\sum_{i\in Q^{(t)}}v_i^2 \ge \frac 12 - o(1).\]
+\end{claim}
+
+Note that this claim is equivalent to saying that at each iteration of the while loop there is at least a $\frac 12$ probability of removing some index from $Q$.
+
+\begin{proof}[Proof of Claim]
+Suppose that $v^\top Y^{(t)} v > 5\alpha$ (as opposed to $v^\top Y^{(t)} v < -5\alpha$). 
+Let $\tilde{v}$ be $v$ such that all indices outside of $Q^{(t)}$ are set to zero. 
+Our goal is to lower bound $\|\tilde{v}\|_2^2$. 
+Notice $v^\top E^{(t)} v = \tilde{v}^{\top}E^{(t)}\tilde{v}$ by definition. 
+Since $v$ is the top eigenvector of $Y^{(t)}$,
+\[v^\top E^{(t)} v = v^\top (Y^{(t)} - X^{(t)}) v \ge \|Y^{(t)}\|_{\op} - \|X^{(t)}\|_{\op} \ge (\|E^{(t)}\|_{\op} - \|X^{(t)}\|_{\op}) - \|X^{(t)}\|_{\op} \ge \|E^{(t)}\|_{\op} - 2\alpha - o(1)\]
+where in the second to last step we used that $Y^{(t)} = X^{(t)} + E^{(t)}$ and in the last step we used that, since $X^{(t)}$ is a principal minor of $X$, $\|X^{(t)}\|_{\op} \le \|X\|_{\op} \le \alpha +o(1)$ w.h.p.
+
+However, note that $v^\top E^{(t)} v \le \|E^{(t)}\|_{\op} \cdot \|\tilde v\|_2^2$, which implies that $\|\tilde{v}\|_2^2 \ge 1 - \frac{2\alpha + o(1)}{\|E\|_{\op}}$. 
+Since $\|E^{(t)}\|_{\op} \ge \|Y^{(t)}\|_{\op} - \|X^{(t)}\|_{\op} \ge 5\alpha - (\alpha-o(1))$ by assumption, this implies that $\|\tilde{v}\|_2^2 \ge \frac 12 - o(1)$.
+The proof of the case $v^\top Y v < -5\alpha$ is identical up to a change of sign.
+\end{proof}
+
+To prove that our loop terminates in $4\eps n$ steps with high probability, define the stopping time $\tau = \min\{t\ge 0: \|Y^{(t)}\|_{\op} \le 5\alpha\}$.
+Now, let $I_t$ denote the indicator of whether the index removed between $Y^{(t)}$ and $Y^{(t+1)}$ was in $Q$, and note that each $I_t$ independently stochastically dominates a $B_t\sim \Ber(\frac 12 - o(1))$.
+ Suppose that $\tau \ge 4\eps n$. 
+ Then, it follows that
+\[\sum_{j=1}^{4\eps n}B_{t-1} \le \eps n,\]
+which happens with exponentially small probability (this is equivalent to asking for the probability that $\mathsf{Binomial}(4\eps n, \frac 12 - o(1)) \le \eps n$). Together, this implies that $\tau \le 4\eps n$ with high probability.\qedhere
+
+\end{proof}
+
+\subsection{Analysis of clipped AMP on spectrally cleaned input}
+
+In this section we will prove~\pref{lem:amp-success-restriction}.
+To begin, we examine the effect of a combination of principal minor and restriction corruptions. 
+Suppose $Y$ is an $\eps$-principal minor corruption of $X$, and suppose $\hat Y$ is a $4\eps$-restriction of $Y$.
+Let $S$ denote the set of rows in the support of $Y-X$, and let $T$ denote the set of rows in the support of $Y-\hat Y$. 
+For simplicity, let $S' = S\setminus T$ (the set of corrupted rows which are not removed by the restriction). 
+Then, the matrix evolves as follows:
+\[
+X = \begin{bmatrix}
+ 	X_{S,S} & X_{S,\overline S}\\
+ 	X_{\overline S, S} & X_{S,S}
+ \end{bmatrix}
+ \longrightarrow 
+ Y = \begin{bmatrix}
+ 	X_{S,S} + E_{S,S} & X_{S,\overline S}\\
+ 	X_{\overline S, S} & X_{S,S}
+ \end{bmatrix}
+ \longrightarrow 
+ \hat Y = \begin{bmatrix}
+ 	\mathbf 0_{T,T} & \mathbf 0_{T,S'} &\mathbf 0_{T,\overline{T\cup S}}\\
+ 	\mathbf 0_{S',T} & X_{S',S'} + E_{S',S'} & X_{S', \overline{T\cup S}}\\
+ 	\mathbf 0_{\overline{T\cup S}, T} & X_{\overline{T\cup S}, S'} & X_{\overline{T\cup S}, \overline{T\cup S}}
+ \end{bmatrix}.
+\]
+In particular, if we let $E$ be the portion of the error matrix $Y-X$ which survives the restriction, and then let $F$ be the remainder in $\hat Y = X + E + F$, it follows that $F_{i,j}$ is either $-X_{i,j}$ or $0$. 
+Furthermore, we will split $F$ into two sections: $F_1 \in \R^{|T|\times n}$ consisting of all entries in rows indexed by $T$ (in other words, $F_1 = -X_{T, [n]}$), and $F_2\in \R^{(n - |T|)\times |T|}$ consisting of all entries in columns indexed by $T$, except those covered by $F_1$ (in other words, $F_2 = -X_{\overline T, T})$. 
+Pictorially, this can be represented via
+\[
+\hat Y - X = \begin{bmatrix}
+ 	\mathbf (-X)_{T,T} & (-X)_{T,S'} &\mathbf (-X)_{T,\overline{T\cup S}}\\
+ 	\mathbf (-X)_{S',T} & E_{S',S'} & \mathbf 0_{S', \overline{T\cup S}}\\
+ 	\mathbf (-X)_{\overline{T\cup S}, T} & \mathbf 0_{\overline{T\cup S}, S'} & \mathbf 0_{\overline{T\cup S}, \overline{T\cup S}}
+ \end{bmatrix}
+ =
+ \begin{bmatrix}
+ 	F_1 & F_1 & F_1\\
+ 	F_2 & E_{S',S'} & \mathbf 0_{S', \overline{T\cup S}}\\
+ 	F_2 & \mathbf 0_{\overline{T\cup S}, S'} & \mathbf 0_{\overline{T\cup S}, \overline{T\cup S}}
+ \end{bmatrix}.
+ \]
+
+As a warm-up, we show that each of these quantities is bounded in operator norm.
+
+\begin{proposition}
+	Suppose that $\|\hat Y\|_{\op} \le 5 \E[\|X\|_{\op}] =: 5\alpha$. 
+	For the above definitions of $E, F_1, F_2$, we have that
+	\[\|E\|_{\op} \le 6\alpha \qquad \mathrm{and}\qquad  \|F_1\|_{\op}, \|F_2\|_{\op} \le 2\alpha\]
+	with high probability.
+\end{proposition}
+
+\begin{proof}
+	Let us begin with $F_1$. 
+	Begin by considering $F_1$, which has each entry $F_{ij}$ an independent subgaussian random variable. 
+	Applying standard matrix concentration arguments (e.g. Theorem 4.6.1 in \cite{Ver18}), we have with high probability that $\|F_1\|_{\op} \le \alpha(1 + O(\sqrt {|T|/n})) \le 4\alpha$. 
+	We can apply a similar argument to see that $\|F_2\|_{\op} \le 4\alpha$ as well.
+	
+	Now, consider $\hat{Y}_{\overline T, \overline T} = X_{\overline T, \overline T} + E$. 
+	We then have that
+	\[\left\|E\right\|_{\op} \le \left\|\hat{Y}_{\overline T, \overline T}\right\|_{\op} + \left\|X_{\overline T, \overline T}\right\|_{\op} \le \|\hat{Y}\|_{\op} + \|X\|_{\op} \le 6\alpha\]
+	as the operator norm of a principal minor is at most that of the original matrix.
+\end{proof}
+
+With this in mind, we are ready to prove~\pref{lem:amp-success-restriction}, which we reprint here for clarity.
+
+\restatelemma{lem:amp-success-restriction}
+
+The proof follows from a few central claims.
+The first of these shows that clipping cannot substantially change how far we are from the true AMP iteration.
+
+\begin{proposition}[Clipping preserves error]
+\label{prop:clipping-preserves}
+	Define $\widetilde{y}^{(t)}$ to be the unclipped version of $y^{(t)}$ (that is, the inner expression passed to $\clip^\eps(\cdot)$). 
+	Then, 
+	\[\|y^{(t)} - x^{(t)}\|_2 \le \|\widetilde{y}^{(t)} - x^{(t)}\|_2 + \sqrt{\eps n}\]
+	with probability $1 - o_n(1)$.
+\end{proposition}
+
+The next proposition aims to show that even though $E, F_1$, and $F_2$ have constant operator norms, their row (or column) sparsity allow for controlling their effect on AMP iterates. Here we also introduce the shorthand $f_t(x)\triangleq f_t(x^{(t-1)}, x^{(t-2)}, \ldots, x^{(0)})$.
+
+\begin{proposition}[Block-sparse corruptions have small error]
+\label{prop:block-sparse-small}
+Suppose that $f_t \in \PL(d_t)$ and define $\overline d_t = \max_{j\le t} d_j$.
+There exists a constant $C > 0$ (independent of $n$ and $\eps$ but possibly dependent on $t$) such that each of $\|Ef_t(x)\|_2^2, \|F_1f_t(x)\|_2^2$, and $\|F_2f_t(x)\|_2^2$ are bounded by $C\eps n \cdot \log^{\overline d_t}\frac 1\eps$ with probability $1 - o_n(1)$.
+\end{proposition}
+
+The final proposition aims to show that applying polynomials to clipped AMP iterates cannot dramatically change closeness. 
+Note that this is not true in general and requires both boundedness and state evolution to hold in our case.
+
+\begin{proposition}[Pseudo-Lipschitz functions preserve closeness of AMP iterates]
+\label{prop:pl-preserves}
+Suppose that $f_t\in \PL(d_t)$, and let $M = \max_{0\le i < t} \|y^{(i)} - x^{(i)}\|_2^2$.
+Then, there exists a constant $C_T > 0$ (independent of $n$ and $\eps$ but dependent on $T$) such that
+\[\left\|f_t(y) - f_t(x)\right\|_2^2 \le M(C_T t)^{d_t} \cdot \log^{d_t-1}\left(\tfrac 1\eps\right) + t\cdot \eps n\]
+with probability $1 - o_n(1)$.
+\end{proposition}
+
+Together, these three propositions allow us to prove the lemma.
+
+\begin{proof}[Proof of~\protect{\pref{lem:amp-success-restriction}}]
+	We prove by induction on the iteration $t$. 
+	Certainly, $y^{(0)} = x^{(0)} = \vec 1$ so the base case is complete. 
+	Else, suppose we have proven the statement for all $k < t$. We prove for $t$.
+	
+	By~\pref{prop:clipping-preserves}, we have that $\|y^{(t)} - x^{(t)}\|_2^2 \le \|\widetilde y^{(t)} - x^{(t)}\|_2^2 + \eps n$, so let us handle this first term. 
+	To decrease verbiage, let $\mathsf{MAX} = \max\limits_{1\le j\le t}\|f_j(y) - f_j(x)\|_2$.
+	By the Triangle Inequality and the definition of the AMP iteration, we have that
+\begin{align*}
+\|\widetilde y^{(t)} - x^{(t)}\|_2 &= \left\|\hat Y f_t(y) - Xf_t(x)+\sum_{j=1}^{t}B_{t,j}\left(f_{j-1}(y) - f_{j-1}(x)\right)\right\|_2\\
+	&\le \left\|\hat Y(f_t(y) - f_t(x) + f_t(x)) - Xf_t(x)\right\|_2 + \sum_{j=1}^{t}|B_{t,j}| \left\|f_{j-1}(y) - f_{j-1}(x)\right\|_2\\
+	&\le \left\|\hat{Y}(f_t(y) - f_t(x))\right\|_2 + \left\|(\hat Y - X)f_t(x)\right\|_2 + \mathsf{MAX}\cdot \sum_{j=1}^{t}|B_{t,j}|\\
+	&\le \left\|\hat{Y}\right\|_{\op}\left\|(f_t(y) - f_t(x))\right\|_2 + \left\|(\hat Y - X)f_t(x)\right\|_2 + \mathsf{MAX}\cdot \sum_{j=1}^{t}|B_{t,j}|\\
+	&\le \mathsf{MAX}\cdot \left(10 + \sum_{j=1}^{t}|B_{t,j}|\right) + \|Ef_t(x)\|_2 + \|F_1 f_t(x)\|_2 + \|F_2 f_t(x)\|_2\\
+	&\le C\cdot \sqrt{M(C_Tt)^{d_t} \cdot \log^{d_t-1}\left(\tfrac 1\eps\right) + t\cdot \eps n} + 3\sqrt{C\eps n\cdot \log^{\overline d_t} \left(\tfrac 1\eps\right)}
+\end{align*}
+where for the last inequality we applied~\pref{prop:block-sparse-small} and~\pref{prop:pl-preserves}. 
+Now, the Almost-Triangle Inequality and combining with~\pref{prop:clipping-preserves} implies that
+\begin{align*}
+\|y^{(t)} - x^{(t)}\|_2^2 &\le 2C^2\left(M(C_Tt)^{d_t} \cdot \log^{d_t-1}\left(\tfrac 1\eps\right) + t\cdot \eps n\right) + 36C\eps n\cdot \log^{\overline d_t} \left(\tfrac 1\eps\right) + 2\eps n	\\
+&= M(Ct)^{d_t} \cdot \log^{d_t - 1}\left(\tfrac 1\eps\right) + C \cdot \eps n\log^{\overline d_t} \left(\tfrac 1\eps\right).
+\end{align*}
+If the AMP iteration consists of Lipschitz denoisers, it follows that $d_t = 1$ for all $t$ and thus $\|y^{(t)} - x^{(t)}\|_2^2 \le (Ct)^t \cdot \eps n \log \frac 1\eps$. 
+Else, notice that the power of $\log \frac 1\eps$ can be at most $t \overline d_t$, which completes the proof.
+
+\end{proof}
+
+We finish this section by proving the three propositions.
+
+\begin{proof}[Proof of~\protect{\pref{prop:clipping-preserves}}]
+Note that $\clip^{\eps}$ is a $1$-Lipschitz function.
+So, by the triangle inequality,
+\begin{align*}
+\|y^{(t)} - x^{(t)}\|_2 
+= \|\clip^{\eps}(\tilde{y}^{(t)}) - x^{(t)}\|_2
+&\le \|\clip^{\eps}(\tilde{y}^{(t)}) - \clip^{\eps}(x^{(t)})\|_2 + \|\clip^{\eps}(x^{(t)}) - x^{(t)}\|_2\\
+&\le \|\tilde{y}^{(t)} - x^{(t)}\|_2 + \|\clip^{\eps}(x^{(t)}) - x^{(t)}\|_2\\
+&= \|\tilde{y}^{(t)} - x^{(t)}\|_2 + \left(\sum_{i=1}^n(x^{(t)}_i)^2 \cdot \ind\left[(x^{(t)}_i)^2 > C_T \log \frac 1\eps \right]\right)^{1/2}
+\end{align*}
+so it remains to bound this second quantity. 
+We may apply~\pref{cor:amp-conditioning} with $f(\vec x_i) = g(\vec x_i) = x_i^{(t)}$ (which is Lipschitz) and $\theta = C_T \log \frac 1\eps$, which implies that
+\[\frac 1n\sum_{i=1}^{n}(x^{(t)}_i)^2 \cdot \ind\left[(x^{(t)}_i)^2 > C_T \log \frac 1\eps\right]\le \frac{1}{(C_T \log \frac 1\eps)^{r}} \cdot (C')^{2r}\cdot (3r)^r = \left(\frac{3(C')^2\cdot r}{C_T \log \frac 1\eps}\right)^{r}.\]
+By choosing $C_T \ge 3e(C')^2$ and taking $r = \log \frac 1\eps$, it follows that 
+\[\frac 1n\sum_{i=1}^{n}(x^{(t)}_i)^2 \cdot \ind\left[(x^{(t)}_i)^2 > C_T \log \frac 1\eps\right] \le \eps\footnote{It may seem a bit counterintuitive that the resulting error is $\eps$, not $\eps \log \frac 1\eps$, however this is because we chose a larger-than-required $C_T$. 
+By carefully optimizing this constant, we can recover the $\log \frac 1\eps$ dependence at the advantage of decreasing some constants in other parts of the overall argument.}\]
+from where the conclusion follows.
+\end{proof}
+
+\begin{proof}[Proof of~\protect{\pref{prop:block-sparse-small}}]
+	Let $S'$ be the indices in the support of $E$, and let $T$ be the set of indices in the row-support of $F_1$ (and column-support of $F_2$), as in the figure at the beginning of the section.
+	For a given vector $v$, we will define $v_{S'}$ to be the restriction of $v$ to $S'$.
+	Then, note that
+	\[\|Ef_t(x)\|_2^2 = \left\|E (f_t(x))_{S'}\right\|_2^2 \le \|E\|_{\op} \cdot \left\|f_t(x)_{S'}\right\|_2^2 \le 12\left\|f_t(x)_{S'}\right\|_2^2,\]
+	and similarly $\|F_2 f_t(x)\|_2^2 \le \|F_2\|_{\op}\left\|f_t(x)_{T}\right\|_2^2 \le 4\left\|f_t(x)_{T}\right\|_2^2$. 
+	To handle each of these, notice that $|S'|, |T| \le 4\eps n$. 
+	Therefore, we may apply~\pref{cor:amp-conditioning} to deduce that
+	\[\frac 1n\left\|f_t(x)_{S'}\right\|_2^2 \le C\eps \log^{d_t} \frac 1\eps\]
+	and similarly for $f_t(x)_T$. 
+	This implies the boundedness of $\|Ef_t(x)\|_2^2$ and $\|F_2 f_t(x)\|_2^2$.
+	
+	We cannot use the same argument for $\|F_1 f_t(x)\|_2^2$ because $F_1$ is supported on all columns
+	Instead, let us recall that $F_1 = -X$ on its supported rows, so $F_1 f_t(x) = (-Xf_t(x))_T$ and we are trying to bound $\|F_1f_t(x)\|_2^2 = \left\|(-Xf_t(x))_T\right\|_2^2$. 
+	Using the definition of the AMP iteration, we can rewrite
+	\[x^{(t)} = Xf_t(x) - \sum_{j=1}^{t}B_{t,j}f_{j-1}(x) \implies -X f_t(x) = -x^{(t)}-\sum_{j=1}^{t}B_{t,j}f_{j-1}(x).\]
+	Therefore, $-Xf_t(x)\in \PL(\max_{j<t}d_j)$ and is a function of the iterates $x^{(0)}, x^{(1)}, \ldots, x^{(t)}$. 
+	Once more applying~\pref{cor:amp-conditioning}, it follows that
+	\[\frac 1n\|F_1f_t(x)\|_2^2 = \frac 1n \left\|(-Xf_t(x))_T\right\|_2^2 \le C\eps \log^{\max_{j<t}d_j}\frac 1\eps\]
+	and we are done.
+\end{proof}
+
+\begin{proof}[Proof of~\protect{\pref{prop:pl-preserves}}]
+	We begin by applying the definition of $\PL(d_t)$. 
+	In particular,  combined with the Almost-Triangle Inequality we find that
+\begin{align}
+	\|f_t(y) - f_t(x)\|_2^2 &= \sum_{i=1}^{n} (f_t(y_i) - f_t(x_i))^2\nonumber\\
+	&\le L^2 \sum_{i=1}^{n}(1 + \|y_i\|^{d_t - 1} + \|x_i\|^{d_t - 1})^2\cdot \|y_i - x_i\|^2\nonumber\\
+	&\le 3L^2 \sum_{i=1}^{n}\left(1 + \|y_i\|^{2(d_t - 1)} + \|x_i\|^{2(d_t - 1)}\right) \cdot \sum_{j=0}^{t-1} (y^{(j)}_i - x^{(j)}_i)^2\nonumber\\
+	&\le 3L^2 \left(1 + \max_i \|y_i\|^{2(d_t - 1)}\right)\sum_{j=0}^{t-1} \left\|y^{(j)} - x^{(j)}\right\|_2^2 + \sum_{j=0}^{t-1}\sum_{i=1}^{n}\|x_i\|^{2(d_t - 1)}\cdot (y^{(j)}_i - x^{(j)}_i)^2\nonumber\\
+	&\le M\cdot 6tL^2 (C_T \cdot t\log \tfrac 1\eps)^{d_t - 1} + \sum_{j=0}^{t-1}\sum_{i=1}^{n}\|x_i\|^{2(d_t - 1)}\cdot (y^{(j)}_i - x^{(j)}_i)^2\label{eq:split-pl}.
+\end{align}
+The last inequality holds because for each $i$, $\|y_i\|^{2(d_t - 1)} = \left(\sum_{j=0}^{t-1}(y^{(j)}_i)^2\right)^{d_t - 1} \le (C_T\cdot t\log \frac 1\eps)^{d_t - 1}$. 
+Therefore, it remains to handle the last sum.
+
+We claim that
+\[\|x_i\|^{2(d_t - 1)}\cdot (y^{(j)}_i - x^{(j)}_i)^2 \le \Biggl[(C_T \cdot t\log \tfrac 1\eps)^{d_t - 1} (y^{(j)}_i - x^{(j)}_i)^2\Biggr] + \Biggl[\|x_i\|^{2(d_t - 1)}\cdot (|x_i^{(j)}| + 2\sqrt{C_T\log \tfrac 1\eps})^2 \cdot \ind\left[\|x_i\|^2 > C_T\cdot t\log \tfrac 1\eps\right]\Biggr].\]
+Indeed, 
+\begin{itemize}
+	\item If $\|x_i\|^2\le C_T \cdot t\log \frac 1\eps$, then certainly the left side is bounded by the first term.
+	\item Else, note that $(y^{(j)}_i - x^{(j)}_i)^2 \le (|x_i^{(j)}| + 2\sqrt{C_T \log \frac 1\eps})^2$, where the absolute value protects against opposite signs. 
+	Therefore, in this latter case we have that the left side is bounded by the second term.
+\end{itemize}
+Summing over $i\in [n]$, it follows that
+\[\sum_{i=1}^{n}\|x_i\|^{2(d_t - 1)}\cdot (y^{(j)}_i - x^{(j)}_i)^2 \le M\cdot (C_T\cdot t\log \frac 1\eps)^{d_t - 1} + \sum_{i=1}^{n}\|x_i\|^{2(d_t - 1)}\cdot (|x_i^{(j)}| + 2\sqrt{C_T\log \tfrac 1\eps})^2 \cdot \ind\left[\|x_i\|^2 > C_T\cdot t\log \tfrac 1\eps\right]\]
+
+Applying~\pref{cor:amp-conditioning} to this second term with $f(\vec x_i) = \|x_i\|^{d_t - 1} \cdot \left(|x_i^{(j)}| + 2\sqrt{C_T\log \tfrac 1\eps}\right)$, $g(\vec x_i) = \|x_i\|$ (which is Lipschitz), and $\theta = C_T \cdot t\log \frac 1\eps$, it follows that
+\[\frac 1n \sum_{i=1}^{n}\|x_i\|^{2(d_t - 1)}\cdot (|x_i^{(j)}| + 2\sqrt{C_T\log \tfrac 1\eps})^2 \cdot \ind\left[\|x_i\|^2 > C_T\cdot t\log \tfrac 1\eps\right] \le \left(\frac{3(C')^2r}{C_T\cdot t\log \frac 1\eps}\right)^r \le \eps\]
+by taking $r = \log\frac 1\eps$ and having $C_T\cdot t > 3e(C')^2$. Therefore, plugging this all back in to~\pref{eq:split-pl}, we have that
+\begin{align*}
+\|f_t(y) - f_t(x)\|_2^2 &\le M\cdot 6tL^2 (C_T \cdot t\log \tfrac 1\eps)^{d_t - 1} + \sum_{j=0}^{t-1}\sum_{i=1}^{n}\|x_i\|^{2(d_t - 1)}\cdot (y^{(j)}_i - x^{(j)}_i)^2\\
+&\le M\cdot 6tL^2 (C_T \cdot t\log \tfrac 1\eps)^{d_t - 1} + \sum_{j=0}^{t-1}M\cdot (C_T\cdot t\log \frac 1\eps)^{d_t - 1} + \eps n\\
+&\le M \cdot (C_T \cdot t)^{d_t} \cdot \log^{d_t - 1}\left(\tfrac 1\eps\right) + t\cdot \eps n 
+\end{align*}
+as desired, assuming that $C_T > 6L^2$.
+\end{proof}

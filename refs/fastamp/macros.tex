@@ -1,0 +1,122 @@
+% macros specific to this file
+
+\newcommand{\parencite}[1]{\cite{#1}}
+
+\newcommand{\grg}{\mathsf{Geo}}
+\newcommand{\rgg}{\mathsf{Geo}}
+\newcommand{\ER}{\mathsf{G}}
+\newcommand{\gnp}{{\mathsf{G}(n,p)}}
+\newcommand{\dtv}[2]{\mathrm{d}_{\mathrm{TV}}\left(#1,#2\right)}
+\newcommand{\GG}{\mathsf{gg}}
+\newcommand{\Unif}{\rho}
+\newcommand{\dkl}{\mathrm{D}}
+\newcommand{\klbar}{\, \| \,}
+\newcommand{\KL}[1]{\dkl(#1\|\Unif)}
+\newcommand{\Max}{\mathrm{M}}
+\newcommand{\Min}{\mathrm{m}}
+\newcommand{\nbr}{N}
+\newcommand{\randnbr}{N_{\bG}}
+\newcommand{\Leaves}{N_R}
+\newcommand{\Balls}{K}
+\newcommand{\BallsInt}{K}
+\newcommand{\BallsExt}{K_{\mathrm{ext}}}
+\newcommand{\Rest}{R}
+\newcommand{\Bad}{X}
+\newcommand{\Inst}{\calI}
+\newcommand{\Dif}{\mathrm{Dif}}
+\newcommand{\Dev}{\mathrm{Dev}}
+\newcommand{\Spr}{\mathrm{Spr}}
+\newcommand{\Res}{\mathrm{Anch}}
+\newcommand{\Tier}{\mathrm{Tier}}
+\newcommand{\Par}{\mathrm{Par}}
+\newcommand{\Ch}{\mathrm{Ch}}
+\newcommand{\Un}{\mathrm{Un}}
+
+\newcommand{\Ber}{\mathsf{Ber}}
+\newcommand{\Binom}{\mathsf{Binom}}
+\newcommand{\Poi}{\mathsf{Poi}}
+\newcommand{\iprod}[1]{\left\langle #1 \right\rangle}
+\newcommand{\Iprod}[1]{\langle #1 \rangle}
+
+\newcommand{\eri}{\bPhi}
+\newcommand{\grgi}{\mathbf{M}}
+\newcommand{\splint}{\rho}
+
+\newcommand{\area}{\mathrm{Area}}
+\newcommand{\VecDist}[1]{\Unif^{#1}}
+
+\newcommand{\subexpnorm}{\psi_1}
+\newcommand{\subgnorm}{\psi_2}
+
+\newcommand{\ccap}{\mathrm{cap}}
+\newcommand{\scap}{\mathrm{cap}}
+\newcommand{\dist}{\mathrm{dist}}
+\newcommand{\depth}{\mathrm{depth}}
+\newcommand{\anticap}{\ol{\mathrm{cap}}}
+
+\usepackage{scalerel}
+
+% lemma specific constants
+\newcommand{\CPsiBound}{C_{\scaleto{\ref{lem:beta-pdf}}{5pt} }}
+\newcommand{\Cbetaac}{C_{\scaleto{\ref{lem:beta-concentration}}{5pt} }}
+\newcommand{\Cconcint}{C_{\scaleto{\ref{lem:two-sets-concentrate}}{5pt} }}
+\newcommand{\CMartingale}{C_{\scaleto{\ref{lem:martingale-azuma}}{5pt} }}
+\newcommand{\CSubgauss}{C_{\scaleto{\ref{lem:subgaussian-equiv}}{5pt} }}
+\newcommand{\BSubgauss}{B_{\scaleto{\ref{lem:subgaussian-equiv}}{5pt} }}
+\newcommand{\Csubexp}{C_{\scaleto{\ref{lem:subexp-char}}{5pt} }}
+\newcommand{\Cconcalt}{C_{\scaleto{\ref{cor:two-sets-subexp}}{5pt} }}
+\newcommand{\CconcaltL}{C_{\scaleto{\ref{cor:two-sets-subexp-L}}{5pt} }}
+\newcommand{\CconcaltM}{C_{\scaleto{\ref{cor:two-sets-subexp-mu}}{5pt} }}
+\newcommand{\CThresh}{G_{\scaleto{\ref{cor:two-sets-subexp}}{5pt} }}
+\newcommand{\Cdeg}{C_{\scaleto{\ref{lem:degree-bound}}{5pt} }}
+\newcommand{\Cdom}{C_{\scaleto{\ref{prop:dom}}{5pt} }}
+\newcommand{\fn}{f_{\scaleto{\ref{thm:nbr-tv}}{5pt} }(n)}
+\newcommand{\Ccaa}{C_{\scaleto{\ref{cor:caps-and-anti}}{5pt} }}
+
+% other constants
+\newcommand{\gen}{\mathsf{gen}}
+\newcommand{\spa}{\mathsf{spa}}
+\newcommand{\Mpkd}{{M_{p,k}^{\Delta}}}
+
+\renewcommand{\ln}{\log}
+
+\newcommand{\snsym}{\text{$S^n$-symmetric }}
+
+\DeclareMathOperator{\GOE}{GOE}
+
+\newcommand{\LSH}{\text{LStH}\xspace}
+\newcommand{\AMP}{AMP\xspace}
+\newcommand{\sos}{SoS\xspace}
+\newcommand{\iid}{i.i.d.\xspace}
+\newcommand{\lsh}{\mathrm{\LSH}}
+\newcommand{\amp}{\mathrm{\AMP}}
+\newcommand{\defeq}{:=}
+
+\newcommand{\vSOS}{v_{\LSH}}
+\newcommand{\vAMP}{v_{\mathrm{AMP}}}
+\newcommand{\vamp}{v_{\mathrm{AMP}}}
+\newcommand{\vTRUE}{v_{\mathrm{True}}}
+\newcommand{\ampopt}{\mathrm{OPT}_\amp}
+\newcommand{\optamp}{\mathrm{OPT}_\amp}
+\newcommand{\opt}{\mathrm{OPT}}
+\newcommand{\rob}{\mathrm{robust}}
+\newcommand{\sla}{\mathrm{slack}}
+\newcommand{\Xprox}{{\hat{X}}}
+\newcommand{\sym}{\mathrm{sym}}
+
+\DeclareMathOperator{\pr}{\mathbf {Pr}}
+\newcommand{\tX}{\Xprox}
+\newcommand{\wT}{\widetilde{T}}
+\DeclareMathOperator{\op}{\mathsf{op}}
+\DeclareMathOperator{\plim}{\operatornamewithlimits{p-lim}}
+\DeclareMathOperator{\divergence}{\mathbf{div}}
+
+\newcommand{\trunk}{\mathsf{k}}
+
+\DeclareMathOperator{\PL}{PL}
+
+\DeclareMathOperator{\Corr}{Corr}
+\newcommand{\ind}{\boldsymbol{1}}
+\DeclareMathOperator{\clip}{\mathsf{clip}}
+\DeclareMathOperator{\cutoff}{\mathsf{cutoff}}
+\newcommand{\sign}{\mathsf{sign}}
